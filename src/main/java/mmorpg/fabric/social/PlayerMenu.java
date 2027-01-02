@@ -20,14 +20,13 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 2026-12-24 플레이어 창 (사용자 피드백 "쉬프트 우클릭으로 상대 플레이어 정보 보고 친추 및 pvp 신청 파티 신청 가능하게"): 다른 플레이어를 Shift + 우클릭하면
  * 그 사람의 레벨 · 직업 · 전투력과 단추 — 정보 자세히 · 친구 신청 (친구면 삭제) · 결투 신청 (하늘 결투장) · 파티 초대 · 거래 신청.
- * 싸우는 중 (방금 맞음 — {@link #QUIET} 틱) 이면 열지 않음 (Shift + 우클릭 스킬 키와 겹치지 않게). 연 틱에는 같은 누름의 아이템 사용 (스킬) 을 쓰지 않음.
+ * 싸우는 중이면 열지 않음 ({@link #blocked} — Shift + 우클릭 스킬 키와 겹치지 않게, 누른 것은 스킬로 나감). 연 틱에는 같은 누름의 아이템 사용 (스킬) 을 쓰지 않음.
  * 2026-12-24 (2) 사용자 "상대방에게 쉬프트 우클릭임 전투모드에서 말고 일반 모드에서 그리고 이것도 튜토리얼로": 일반 모드에서만 (F 로 바꾼 룬 모드에서는 스킬),
  * 연 적이 있으면 표 {@link #SEEN_TAG} (튜토리얼 「다른 사람과」 걸음 — quest.Guide).
  */
 public final class PlayerMenu {
     private PlayerMenu() {}
 
-    static final int QUIET = 100;
     /** 플레이어 창을 연 적이 있음 (엔티티 표 — 저장됨, 튜토리얼) */
     public static final String SEEN_TAG = "rpg_people_seen";
     private static final Map<UUID, Long> OPENED = new ConcurrentHashMap<>();
@@ -40,11 +39,23 @@ public final class PlayerMenu {
             if (!sp.isShiftKeyDown() || target == sp || sp.isSpectator() || target.isSpectator()) return InteractionResult.PASS;
             // 일반 모드에서만 (룬 모드 = 전투 — Shift + 우클릭은 스킬 키)
             if (mmorpg.fabric.vanilla.VanillaInput.mode(sp) != mmorpg.fabric.vanilla.VanillaInput.Mode.NORMAL) return InteractionResult.PASS;
-            if (Tasks.now() - mmorpg.fabric.skill.Kit.lastHurtTick(sp, null) < QUIET) return InteractionResult.PASS;
+            if (blocked(sp, target)) {
+                // 무기를 들었으면 같은 누름이 스킬로 나가므로 말없이
+                if (!mmorpg.fabric.job.JobSystem.armed(sp)) Notify.notify(sp, "§7싸우는 동안에는 다른 사람 창이 열리지 않습니다", 40);
+                return InteractionResult.PASS;
+            }
             OPENED.put(sp.getUUID(), Tasks.now());
             open(sp, target);
             return InteractionResult.SUCCESS;
         });
+    }
+
+    /**
+     * 2027-01-02 싸우는 동안은 열지 않음 (사용자 "플레이어 쉬프트 우클릭 누르면 나오는거 싸유는 동안 안나오게"): 내가 싸우는 중 ({@link mmorpg.fabric.Fighting} — 예전에는 5초 안에
+     * 맞았을 때만이라 때리기만 하거나 보스 앞에서 겹쳐 선 파티원을 누르면 열렸음), 또는 싸우는 파티원을 누름 (회복 · 버프를 겨눈 것)
+     */
+    public static boolean blocked(ServerPlayer sp, ServerPlayer target) {
+        return mmorpg.fabric.Fighting.now(sp) || mmorpg.fabric.party.Parties.same(sp, target) && mmorpg.fabric.Fighting.now(target);
     }
 
     /** 방금 (이 틱 · 앞 틱) 플레이어 창을 열었는지 — 같은 Shift + 우클릭의 스킬 키를 쓰지 않게 (SkillKeys.onUse) */

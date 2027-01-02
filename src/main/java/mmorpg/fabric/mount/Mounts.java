@@ -50,6 +50,7 @@ import net.minecraft.world.phys.Vec3;
  * 스탯 창 탈것 칸 Shift + 누르기 (또는 /mount select) = 탈것 고르기 창 (탄 채로 고르면 바로 갈아탐)</li>
  * <li>소환: 발밑에 그 탈것 색의 룬 · 퍼지는 고리 두 겹 · 빛기둥 · 터짐 · 반짝이 · 파티클 + 소리 (mounts.json — 다이어울프는 큰 늑대 으르렁 + 바람). 보던 방향으로</li>
  * <li>탄 동안: 달리면 발밑에 반짝이 (6틱마다). 공격 · 스킬 · 룬은 막힘 ({@link Riding}, 탄 사람이 주는 피해도 막음). 탈것은 다치지 않음</li>
+ * <li>부른 뒤 {@link #HOLD} 틱 (2초) 은 Shift 로 내려지지 않음 ({@link #holds} — 2027-01-02)</li>
  * <li>사라짐: 몸에서 터짐 · 고리 · 반짝이 · 파티클 · 연기 + 소리. 다시 부르기는 {@link #COOLDOWN} 틱 뒤</li>
  * <li>탄 사람이 없는 탈것 (부른 기록이 없는 것 — /summon 등) 은 스스로 치움 (탄 플레이어가 있으면 그 사람의 탈것으로 기록)</li>
  * <li>발 위 칸부터 탄 사람의 머리 끝까지 막혀 있으면 부르지 않음 (천장에 머리가 끼어 숨 막힘 피해를 받지 않게 — 충돌 없는 블록 (풀 · 꽃 · 횃불 …) · 액체는 괜찮음, 불은 막힘)</li>
@@ -68,6 +69,13 @@ public final class Mounts {
     public static final int COOLDOWN = (int) MOUNT.num("cooldownTicks");
     /** 부른 뒤 탄 사람을 확인하기 시작할 때까지 (틱 — 그동안 태우기를 다시 시도, MOUNT.graceTicks 10) */
     public static final int GRACE = (int) MOUNT.num("graceTicks");
+    /**
+     * 2027-01-02 부른 뒤 이만큼 (틱) 은 Shift 를 눌러도 내려지지 않음 (사용자 "쉬프트 쉬프트로 소환하면 갑자기 내려지면서 사라짐 … 서환하고 일정시간은 안 없어지게"): Shift 두 번으로 부르면
+     * 두 번째 Shift 를 누른 채 타므로 바로 다음 틱에 바닐라가 내려 놓고 탈것이 사라졌음
+     */
+    public static final int HOLD = 40;
+    /** 부를 때 누르던 Shift 를 떼지 않았으면 그동안도 내려지지 않음 — 그래도 이만큼 (틱) 까지만 (뗀 것을 못 받았을 때) */
+    static final int HOLD_MAX = 200;
     /** 달릴 때 반짝이 간격 (틱) · 그만큼 움직였을 때만 (칸) */
     static final int TRAIL_EVERY = 6;
     static final double TRAIL_MOVE = 0.6;
@@ -82,6 +90,8 @@ public final class Mounts {
         final String key;
         final long born;
         boolean seated;
+        /** 부를 때 누르고 있던 Shift 를 아직 떼지 않음 (그 Shift 는 내리기가 아님) */
+        boolean pressed;
         Vec3 last;
 
         Active(RpgMount e, String key, long born, boolean seated) {
@@ -320,6 +330,7 @@ public final class Mounts {
         e.setYBodyRot(yaw);
         Props.set(e, OWNER, sp.getUUID().toString());
         Active a = new Active(e, def.key(), Tasks.now(), false);
+        a.pressed = sp.isShiftKeyDown();
         ACTIVE.put(sp.getUUID(), a);
         if (!level.addFreshEntity(e)) {
             ACTIVE.remove(sp.getUUID());
@@ -333,6 +344,20 @@ public final class Mounts {
         sync(sp);
         mmorpg.fabric.quest.Pathfinder.mark(sp, "mount"); // 2026-12-27 길라잡이 「탈것 타보기」
         return true;
+    }
+
+    /** 2027-01-02 지금은 Shift 로 내리지 않는지 (PlayerMixin 이 바닐라 내리기에서 물음): 부른 지 HOLD 틱 안 · 부를 때 누르던 Shift 를 아직 떼지 않음 */
+    public static boolean holds(ServerPlayer sp) {
+        Active a = ACTIVE.get(sp.getUUID());
+        if (a == null || sp.getVehicle() != a.e) return false;
+        long age = Tasks.now() - a.born;
+        return age < HOLD || a.pressed && age < HOLD_MAX;
+    }
+
+    /** Shift 를 뗌 (SkillKeys.onInput): 다음 Shift 는 내리기 */
+    public static void shiftUp(ServerPlayer sp) {
+        Active a = ACTIVE.get(sp.getUUID());
+        if (a != null) a.pressed = false;
     }
 
     /** 탄 탈것을 돌려보냄 (내려 놓고 사라짐). 돌려보냈으면 true */

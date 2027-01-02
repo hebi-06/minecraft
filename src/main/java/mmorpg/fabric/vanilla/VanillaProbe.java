@@ -2706,6 +2706,10 @@ final class VanillaProbe {
             raidUiFilm(p, step);
             return;
         }
+        if (which.equals("mountkeys")) {
+            mountKeysFilm(p, step);
+            return;
+        }
         if (which.startsWith("raid_")) {
             raidFilm(p, step, which.substring(5), 0);
             return;
@@ -3504,6 +3508,48 @@ final class VanillaProbe {
             for (int i = 0; i < 9; i++) p.getInventory().setItem(i, keep[i]);
         });
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
+    }
+
+    /**
+     * 2027-01-02 탈것과 Shift (scene:mountkeys — films/vanilla_scene_mountkeys): 진짜 키로 맨손 Shift 두 번 (두 번째는 사람처럼 누른 채 12틱) → 탄 채로 있는지 · 2초 안에 또 눌러도
+     * 그대로인지 · 2초 뒤에 누르면 내려서 사라지는지 (사용자 "쉬프트 쉬프트로 소환하면 갑자기 내려지면서 사라짐")
+     */
+    private static void mountKeysFilm(ServerPlayer p, int step) {
+        MinecraftServer server = p.level().getServer();
+        run(server, "tick rate 20");
+        run(server, "time set noon");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        p.closeContainer();
+        mmorpg.fabric.RpgHealth.healFull(p);
+        mmorpg.fabric.quest.TheaterScenes.seeAll(p); // 탈것 튜토리얼이 먼저 나오지 않게
+        mmorpg.fabric.mount.Mounts.resetCooldown(p);
+        run(server, "tp " + NAME + " 0.5 " + p.getBlockY() + " 0.5 0 4");
+        int slot = p.getInventory().getSelectedSlot();
+        ItemStack keep = p.getInventory().getItem(slot).copy();
+        p.getInventory().setItem(slot, ItemStack.EMPTY);
+        int frames = 150;
+        int f0 = 60;
+        say(p, "cam film 140 7.5 3.0 1.6 1.0 1.0");
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_mountkeys " + frames);
+        });
+        int[][] keys = {{10, 1}, {13, 0}, {15, 1}, {27, 0}, {34, 1}, {40, 0}, {80, 1}, {86, 0}};
+        for (int[] k : keys) Tasks.later(f0 + k[0], () -> say(p, "now sneak " + (k[1] == 1 ? "on" : "off")));
+        Tasks.later(f0 + 24, () -> check("mountkeys: still riding while the second Shift is held", mmorpg.fabric.mount.Riding.isMounted(p) && p.isShiftKeyDown()));
+        Tasks.later(f0 + 39, () -> check("mountkeys: Shift within 2 s does not dismount", mmorpg.fabric.mount.Riding.isMounted(p) && p.isShiftKeyDown()));
+        Tasks.later(f0 + 78, () -> check("mountkeys: still riding after 3 s", mmorpg.fabric.mount.Riding.isMounted(p)));
+        Tasks.later(f0 + 90, () -> check("mountkeys: later Shift dismounts and the mount is gone", !p.isPassenger() && mmorpg.fabric.mount.Mounts.mountOf(p) == null));
+        Tasks.later(f0 + frames + 10, () -> {
+            say(p, "now sneak off");
+            say(p, "cam off");
+            say(p, "cam first");
+            p.getInventory().setItem(slot, keep);
+            film(p, step + 1);
+        });
     }
 
     /** 열린 상자 창의 무기 칸: 수가 맞고 모두 고를 수 있는 직업의 무기인지 */

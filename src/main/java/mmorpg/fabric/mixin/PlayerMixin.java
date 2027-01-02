@@ -23,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * - attack 처음: 대상을 기억, 참격 연출 (0.39.0 — 같은 휘두르기의 범위 피해에서 조준한 적을 뺌), 활 · 완드는 쏘고 취소, 요구 조건이 모자란 근접 무기는 취소
  * - attack 의 대상.hurtOrSimulate(…, 피해): RPG 평타 공식으로 바꿈 (0.39.0 — 공격 대기 충전과 상관없이 온전한 피해)
  * - actuallyHurt 의 setHealth: 방패 감소 · 죽지 않는 피해 (RPG 체력 규칙)
+ * - wantsToStopRiding: 탈것을 부른 직후에는 Shift 로 내리지 않음 (2027-01-02)
  * - getXpNeededForNextLevel: 레벨업에 필요한 경험치 = 바닐라 × 3 (9단계) × 10렙 뒤로 점점 커지는 배율 (0.24.1 — 40렙에서 3) — 규칙 코어 Leveling, rules_more.json LEVELING
  * - giveExperiencePoints · giveExperienceLevels: 최고 레벨 (0.24.2 — 60) 에서 멈춤 (그 뒤 경험치는 오르지 않음)
  */
@@ -58,6 +59,12 @@ public abstract class PlayerMixin {
     private void mmorpg$takeLoss(Player self, float health, Operation<Void> original, @Local(argsOnly = true) DamageSource source) {
         float next = self instanceof ServerPlayer sp ? RpgHealth.onLoss(sp, source, self.getHealth(), health) : health;
         original.call(self, next);
+    }
+
+    /** 2027-01-02 탈것을 부른 직후 (Shift 두 번의 두 번째를 누른 채 타므로) 에는 Shift 로 내리지 않음 — Mounts.holds */
+    @Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
+    private void mmorpg$holdMount(CallbackInfoReturnable<Boolean> cir) {
+        if ((Object) this instanceof ServerPlayer sp && mmorpg.fabric.mount.Mounts.holds(sp)) cir.setReturnValue(false);
     }
 
     /** 레벨업에 필요한 경험치 (9단계 · 0.24.1): 바닐라 식 × LEVELING.needMult × ramp — 경험치 막대 · /xp · 경험치 구슬 모두 이 값으로 */

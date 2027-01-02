@@ -320,6 +320,7 @@ public final class SkillKeys {
     /** 움직임 입력 (웅크림 켜짐 · 꺼짐): 켜짐이 DOUBLE_GAP 틱 안에 두 번이면 Shift 두 번 */
     public static void onInput(ServerPlayer sp, boolean shift) {
         if (sp == null) return;
+        if (!shift) mmorpg.fabric.mount.Mounts.shiftUp(sp); // 2027-01-02 부를 때 누르던 Shift 를 뗌 → 다음 Shift 는 내리기
         Input in = input(sp);
         boolean was = in.shift;
         in.shift = shift;

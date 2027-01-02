@@ -3,10 +3,12 @@ package mmorpg.fabric.test;
 import java.util.ArrayList;
 import java.util.List;
 import mmorpg.core.Weapons;
+import mmorpg.fabric.Fighting;
 import mmorpg.fabric.Props;
 import mmorpg.fabric.RpgPlayers;
 import mmorpg.fabric.job.CommonSkills;
 import mmorpg.fabric.job.SkillKeys;
+import mmorpg.fabric.social.PlayerMenu;
 import mmorpg.fabric.stattree.StatTrees;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -95,6 +97,43 @@ public final class RpgSkillKeyTests {
         SkillKeys.bind(sp, SkillKeys.Key.Q, "");
         h.assertTrue(!SkillKeys.onDrop(sp, false), "빈 Q 키는 원래대로 (버리기 — 가방으로)");
         SkillKeys.reset(sp);
+        RpgGearTests.done(h, sp);
+    }
+
+    /**
+     * 2027-01-02 싸우는 동안 플레이어 창 (Shift + 우클릭) 이 열리지 않음 (사용자 "플레이어 쉬프트 우클릭 누르면 나오는거 싸유는 동안 안나오게"): 방금 맞힘 · 싸우는 파티원을 누름 = 막힘,
+     * 평소 · 싸우지 않는 남이 누름 = 열림
+     */
+    @GameTest(environment = ENV, maxTicks = 40)
+    public void peopleMenuInFight(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        ServerPlayer other = player(h);
+        sp.setShiftKeyDown(true);
+        h.assertTrue(!Fighting.now(sp) && !PlayerMenu.blocked(sp, other), "평소에는 열림");
+        net.minecraft.world.entity.monster.zombie.Zombie z = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, 4.5F, 2, 4.5F);
+        z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
+        z.setHealth(500);
+        h.assertTrue(z.hurtServer(h.getLevel(), h.getLevel().damageSources().playerAttack(sp), 5F), "맞힘");
+        h.assertTrue(Fighting.now(sp) && PlayerMenu.blocked(sp, other), "방금 맞힘 = 싸우는 중 · 막힘");
+        net.minecraft.world.InteractionResult r = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(sp, h.getLevel(),
+                net.minecraft.world.InteractionHand.MAIN_HAND, other, null);
+        h.assertTrue(r == net.minecraft.world.InteractionResult.PASS && !PlayerMenu.justOpened(sp), "Shift + 우클릭이 창을 열지 않음 (스킬로 넘어감) " + r);
+        h.assertTrue(!Fighting.now(other) && !PlayerMenu.blocked(other, sp), "싸우지 않는 남이 누르면 열림");
+        mmorpg.fabric.ui.Forms.HEADLESS.add(sp.getUUID());
+        mmorpg.fabric.ui.Forms.HEADLESS.add(other.getUUID());
+        mmorpg.fabric.party.PartySystem.resetRequests();
+        mmorpg.fabric.party.PartySystem.invite(sp, other);
+        mmorpg.fabric.party.PartySystem.partyCommand(other, "수락");
+        h.assertTrue(mmorpg.fabric.party.Parties.same(sp, other) && PlayerMenu.blocked(other, sp), "싸우는 파티원을 누름 (회복 · 버프) = 막힘");
+        mmorpg.fabric.party.Parties.testLeave(other);
+        mmorpg.fabric.party.Parties.testLeave(sp);
+        Fighting.forget(sp.getUUID());
+        h.assertTrue(!Fighting.now(sp) && !PlayerMenu.blocked(sp, other), "싸움이 끝나면 다시 열림");
+        z.discard();
+        sp.setShiftKeyDown(false);
+        mmorpg.fabric.ui.Forms.HEADLESS.remove(sp.getUUID());
+        mmorpg.fabric.ui.Forms.HEADLESS.remove(other.getUUID());
+        h.getLevel().getServer().getPlayerList().remove(other);
         RpgGearTests.done(h, sp);
     }
 

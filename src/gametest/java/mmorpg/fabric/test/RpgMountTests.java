@@ -134,6 +134,62 @@ public final class RpgMountTests {
         });
     }
 
+    /** 움직임 입력 패킷의 Shift 와 같게 (서버의 웅크림 + 스킬 키) */
+    private static void shift(ServerPlayer sp, boolean down) {
+        sp.setShiftKeyDown(down);
+        mmorpg.fabric.job.SkillKeys.onInput(sp, down);
+    }
+
+    /**
+     * 2027-01-02 맨손 Shift 두 번으로 부른 탈것 (사용자 "쉬프트 쉬프트로 소환하면 갑자기 내려지면서 사라짐 … 서환하고 일정시간은 안 없어지게"): 두 번째 Shift 를 누른 채여도 내려지지 않음 ·
+     * 2초 안에는 또 눌러도 그대로 · 그 뒤에는 Shift 로 내리면 사라짐 · 부를 때부터 계속 누르고 있으면 2초가 지나도 그대로 (떼었다 눌러야 내림)
+     */
+    @GameTest(environment = ENV, maxTicks = 260)
+    public void doubleShiftKeepsRiding(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        RpgJobTests.hold(sp, null);
+        List<RpgJobTests.Step> steps = new java.util.ArrayList<>();
+        steps.add(new RpgJobTests.Step(2, () -> shift(sp, true)));
+        steps.add(new RpgJobTests.Step(2, () -> shift(sp, false)));
+        steps.add(new RpgJobTests.Step(2, () -> {
+            shift(sp, true);
+            h.assertTrue(Riding.isMounted(sp), "Shift 두 번 = 바로 탐");
+        }));
+        steps.add(new RpgJobTests.Step(8, () -> h.assertTrue(Riding.isMounted(sp) && Mounts.mountOf(sp) != null, "두 번째 Shift 를 누른 채여도 그대로")));
+        steps.add(new RpgJobTests.Step(2, () -> shift(sp, false)));
+        steps.add(new RpgJobTests.Step(3, () -> shift(sp, true)));
+        steps.add(new RpgJobTests.Step(4, () -> {
+            h.assertTrue(Riding.isMounted(sp), "2초 안에는 또 눌러도 그대로");
+            shift(sp, false);
+        }));
+        steps.add(new RpgJobTests.Step(Mounts.HOLD, () -> {
+            h.assertTrue(Riding.isMounted(sp), "누르지 않으면 계속 탐");
+            shift(sp, true);
+        }));
+        steps.add(new RpgJobTests.Step(3, () -> {
+            h.assertTrue(!sp.isPassenger() && Mounts.mountOf(sp) == null, "2초 뒤에는 Shift 로 내리고 사라짐");
+            shift(sp, false);
+            Mounts.resetCooldown(sp);
+        }));
+        // 부를 때부터 계속 누르고 있음
+        steps.add(new RpgJobTests.Step(12, () -> shift(sp, true)));
+        steps.add(new RpgJobTests.Step(2, () -> shift(sp, false)));
+        steps.add(new RpgJobTests.Step(2, () -> {
+            shift(sp, true);
+            h.assertTrue(Riding.isMounted(sp), "다시 부름");
+        }));
+        steps.add(new RpgJobTests.Step(Mounts.HOLD + 10, () -> {
+            h.assertTrue(Riding.isMounted(sp), "떼지 않은 Shift 는 내리기가 아님");
+            shift(sp, false);
+        }));
+        steps.add(new RpgJobTests.Step(3, () -> shift(sp, true)));
+        steps.add(new RpgJobTests.Step(3, () -> {
+            h.assertTrue(!sp.isPassenger() && Mounts.mountOf(sp) == null, "떼었다 누르면 내림");
+            shift(sp, false);
+        }));
+        RpgJobTests.chain(h, steps, 0, () -> RpgGearTests.done(h, sp));
+    }
+
     /** 2026-12-24 모드 없는 클라이언트가 탄 탈것 (서버가 몲 — 사용자 "탈것 안움직임 고치기"): 앞 키 → 보는 쪽으로 감 · 떼면 멈춤 · 뜀 키를 0.5초 눌렀다 떼면 뜀 */
     @GameTest(environment = ENV, maxTicks = 100)
     public void vanillaRiderDrives(GameTestHelper h) {

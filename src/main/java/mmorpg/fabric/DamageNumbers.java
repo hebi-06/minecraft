@@ -368,6 +368,7 @@ public final class DamageNumbers {
      */
     public static void feedback(LivingEntity victim, ServerPlayer attacker, double dealt, RpgCombat.Mark m, String mark) {
         if (victim == null || attacker == null || attacker == victim || !(dealt > 0)) return;
+        Fighting.hit(attacker); // 2027-01-02 방금 맞힘 = 싸우는 중 (플레이어 창을 열지 않음)
         try {
             dealtHook.dealt(attacker, victim, dealt); // 0.19.0 세계수의 가호: 가호를 받은 사람이 맞히면 맞은 적에게 금빛 잎 (RuneGrove)
         } catch (RuntimeException e) {
