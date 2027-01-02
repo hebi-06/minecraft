@@ -1,0 +1,115 @@
+{
+ "id": "spirit_stag",
+ "scale": 1.0,
+ "tw": 64,
+ "th": 64,
+ "cubes": 33,
+ "chunky": true,
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot": [
+    0.0,
+    14.0,
+    4.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "neck",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    18.0,
+    -8.0
+   ],
+   "rot": [
+    -28.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0.0,
+    26.0,
+    -10.0
+   ],
+   "rot": [
+    28.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "legFR",
+   "parent": "body",
+   "pivot": [
+    2.6,
+    12.0,
+    -6.5
+   ],
+   "rot": null
+  },
+  {
+   "name": "legFL",
+   "parent": "body",
+   "pivot": [
+    -2.6,
+    12.0,
+    -6.5
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBR",
+   "parent": "body",
+   "pivot": [
+    2.6,
+    12.0,
+    7.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBL",
+   "parent": "body",
+   "pivot": [
+    -2.6,
+    12.0,
+    7.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    18.0,
+    10.0
+   ],
+   "rot": null
+  }
+ ],
+ "anims": {
+  "idle": null,
+  "gallop": 0.3,
+  "gore": 0.55,
+  "summon": 0.35,
+  "vanish": 0.4
+ }
+}

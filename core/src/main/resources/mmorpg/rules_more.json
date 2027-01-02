@@ -139,13 +139,14 @@
     "basilisk": {"count": 10, "emerald": 112, "xp": 580, "minLevel": 54},
     "weight_golem": {"count": 10, "emerald": 120, "xp": 640, "minLevel": 56}
   },
-  "TYPE_ORDER_MORE": ["lance", "scythe", "hammer", "scepter"],
+  "TYPE_ORDER_MORE": ["lance", "scythe", "hammer", "scepter", "tome"],
   "TYPES": {
     "_comment": "12단계 새 무기 종류 (자바 전용, 근접 — melee). 두 스탯 혼합 2:1 (req · reqExtra), 1포인트당 피해는 그 스탯의 다른 무기와 같은 비율 (힘 · 마력 2%, 민첩 1%, 체력 0.5%). 기본 공격 특징: reach (창 — 사거리 +칸), sweep (낫 — 맞힌 적 말고 앞 cone° · range 칸의 다른 적에게 ratio), quake (전투 망치 — 맞힌 적 둘레 radius 칸의 다른 적에게 ratio + 띄움 lift), lifesteal (성스러운 홀 — 준 피해의 rate 회복, 한 번에 최대 체력의 cap 까지), magic (스킬이 마법 피해 — 완드처럼). 피해 계수 · 치명타는 40렙 초월 · 스탯 125포인트 (주 스탯 89 · 다른 스탯 36) 에서 평균 피해가 칼 · 단검과 비슷하게",
     "lance": {"name": "창", "stat": "str", "damage": 1.12, "req": 0.6666666666666666, "reqExtra": {"dex": 0.3333333333333333}, "bonus": {"dex": 0.01}, "crit": 0.1, "critPerLevel": 0.004, "critPerGrade": 0.01, "critMult": 1.75, "critMultPerLevel": 0.0075, "critMultPerGrade": 0, "melee": true, "reach": 1},
     "scythe": {"name": "낫", "stat": "dex", "damage": 1.05, "req": 0.6666666666666666, "reqExtra": {"int": 0.3333333333333333}, "bonus": {"int": 0.02}, "crit": 0.15, "critPerLevel": 0.006, "critPerGrade": 0.01, "critMult": 2, "critMultPerLevel": 0.0125, "critMultPerGrade": 0, "melee": true, "sweep": {"ratio": 0.4, "range": 3, "cone": 120}},
     "hammer": {"name": "전투 망치", "_stat10": "2026-12-25 팔라딘 (브루저 — 사용자 \"전사랑 비슷한 포지션\"): 도끼처럼 힘 2 : 체력 1 (예전 체력 2 : 힘 1 · 1포인트 0.5%)", "stat": "str", "damage": 1.25, "req": 0.6666666666666666, "reqExtra": {"vit": 0.3333333333333333}, "bonus": {"vit": 0.005}, "crit": 0.04, "critPerLevel": 0.0005, "critPerGrade": 0.005, "critMult": 1.6, "critMultPerLevel": 0, "critMultPerGrade": 0.05, "melee": true, "quake": {"ratio": 0.35, "radius": 2, "lift": 0.25}},
     "scepter": {"name": "성스러운 홀", "stat": "int", "damage": 1.1, "req": 0.6666666666666666, "reqExtra": {"vit": 0.3333333333333333}, "bonus": {"vit": 0.005}, "crit": 0.04, "critPerLevel": 0.0005, "critPerGrade": 0.01, "critMult": 1.5, "critMultPerLevel": 0, "critMultPerGrade": 0.05, "melee": true, "magic": true, "lifesteal": {"rate": 0.05, "cap": 0.01}},
+    "tome": {"_comment": "2027-01-02 마법책 (정령술사 — 사용자 카드 \"새 무기: 마법책\"): 펼친 책이 손 앞에 떠 있음. 평타 = 정령 탄 (job.SpiritLine — 사제의 홀처럼 근접 평타 박자로 쏨). 피해 1.02 = 완드 1.275 × 평타 사이 16 ÷ 20틱 (같은 시간에 같은 피해)", "name": "마법책", "stat": "int", "damage": 1.02, "req": 1, "crit": 0.03, "critPerLevel": 0.0005, "critPerGrade": 0.01, "critMult": 1.5, "critMultPerLevel": 0, "critMultPerGrade": 0.05, "melee": true, "magic": true},
     "_greatsword": "0.27.0 마검 (티르빙 포함 모든 등급) 힘 계수 2% → 1% (직업 설계 2026-10-20 — 마검사 6 : 4 빌드의 티르빙 평타가 검사와 같은 3.5 → 2.99 (85%) 로 '평타 약함' 유지, 요구 스탯 · 피해 계수 · 치명타는 그대로. 마검을 든 모든 플레이어에게 적용). 애드온 규칙 (rules.json) 의 정의를 통째로 덮음 (덮을 때 키 하나가 통째로 바뀜)",
     "greatsword": {"name": "마검", "stat": "int", "damage": 1.25, "req": 0.6666666666666666, "reqExtra": {"str": 0.3333333333333333}, "bonus": {"str": 0.01}, "crit": 0.05, "critPerLevel": 0.0005, "critPerGrade": 0.01, "critMult": 1.5, "critMultPerLevel": 0, "critMultPerGrade": 0.05}
   },
@@ -155,6 +156,7 @@
     "scythe": {"common": [0, 5, 10, 15, 20, 30, 40], "rare": [0, 5, 10, 15, 20, 30, 40], "noble": [10, 20], "hero": [30, 35, 40], "transcend": [40, 45, 50, 55, 60]},
     "hammer": {"common": [0, 5, 10, 15, 20, 30, 40], "rare": [0, 5, 10, 15, 20, 30, 40], "noble": [10, 20], "hero": [30, 35, 40], "transcend": [40, 45, 50, 55, 60]},
     "scepter": {"common": [0, 5, 10, 15, 20, 30, 40], "rare": [0, 5, 10, 15, 20, 30, 40], "noble": [10, 20], "hero": [30, 35, 40], "transcend": [40, 45, 50, 55, 60]},
+    "tome": {"common": [0, 5, 10, 15, 20, 30, 40], "rare": [0, 5, 10, 15, 20, 30, 40], "noble": [10, 20], "hero": [30, 35, 40], "transcend": [40, 45, 50, 55, 60]},
     "greatsword": {"transcend": [40, 45, 50, 55, 60]}
   },
   "GRADE_LEVELS": {
@@ -190,6 +192,7 @@
     "scythe": {"common": "철 전투낫", "rare": "청강 전투낫", "noble": "황금 초승달낫", "hero": "프레이르의 낫", "transcend": "노른의 낫"},
     "hammer": {"common": "철 전투망치", "rare": "푸른 강철 망치", "noble": "황금 전투망치", "hero": "마그니의 망치", "transcend": "묠니르"},
     "scepter": {"common": "견습 사제의 홀", "rare": "청수정 성홀", "noble": "황금 성광홀", "hero": "에이르의 홀", "transcend": "다그의 태양홀"},
+    "tome": {"common": "견습 마법책", "rare": "청수정 마법책", "noble": "황금 비전서", "hero": "미미르의 비망록", "transcend": "무녀의 예언서"},
     "axe": {"common": "철 전투도끼", "rare": "서리 전투도끼", "noble": "황금 군주도끼", "hero": "대지의 심판", "transcend": "세계수의 도끼"},
     "shield": {"common": "참나무 방패", "rare": "푸른 강철 방패", "noble": "황금 사자 방패", "hero": "비요른의 방패", "transcend": "스발린"}
   },
@@ -225,6 +228,7 @@
     "scythe": {"shape": "arc", "glow": [0.66, 0.5, 1], "size": 1.55, "life": 0.26, "speed": 3, "dist": 1.8, "jitter": 4},
     "hammer": {"shape": "heavy", "glow": [1, 0.72, 0.28], "size": 1.15, "life": 0.3, "speed": 2, "dist": 1.8, "jitter": 3},
     "scepter": {"bash": true, "glow": [1, 0.88, 0.5], "size": 0.4, "life": 0.2, "speed": 3, "dist": 1.2, "jitter": 20, "hitSize": 0.62, "hitLife": 0.26, "critColor": [1, 0.95, 0.7], "holy": true},
+    "tome": {"bash": true, "glow": [0.42, 0.95, 0.84], "core": [0.9, 1, 0.96], "size": 0.4, "life": 0.2, "speed": 3, "dist": 1.2, "jitter": 20, "hitSize": 0.62, "hitLife": 0.26, "critColor": [0.8, 1, 0.94]},
     "balmung": {"base": "sword", "glow": [0.32, 0.8, 0.98], "core": [0.82, 0.96, 1], "crit": [[0.45, 0.88, 1], [0.92, 1, 1]]},
     "gram": {"base": "sword", "glow": [1, 0.34, 0.16], "core": [1, 0.84, 0.6], "aura": [0.8, 0.1, 0.12], "crit": [[1, 0.55, 0.18], [1, 0.93, 0.75]]},
     "shadow_dagger": {"base": "dagger", "glow": [0.66, 0.4, 1], "core": [0.88, 0.78, 1], "aura": [0.4, 0.18, 0.72], "crit": [[0.72, 0.42, 1], [0.95, 0.9, 1]]},
@@ -263,7 +267,7 @@
     "_subs9": "2026-12-23 치명 너프 · 깡 · % 올림: 치명타 확률 [0.9, 1.8] → [4.5, 8] · 치명타 피해 [3, 6] → [3.5, 6.3] (갑옷 부옵션과 같은 몫 — 치명은 부옵션으로), 공격력 · 마력 % (power) [1.2, 3] → [2, 4.5] · 깡 공격력 [0.6, 1.5] → [1.2, 2.7]",
     "_subs10": "2026-12-28 같은 부옵션이 여러 줄 (사용자 \"치명타 피해가 하나 있으면 다른 부옵션에는 치명타 피해가 안나오는거 같던데 나오게 해줘 … 그러면 너무 높아지잖아 쪼개 … 살짝 약해졌으니깐 그거는 어쩔수 없다 그냥 받아들이자\"): 줄마다 풀에서 다시 뽑고 (겹칠 수 있음), 모든 범위를 반으로 (같은 부옵션 두 줄 = 예전 한 줄) — 치명타 확률만 ×0.75 (끝 장비 잼에서 치명 확률을 부옵으로 챙기는 파괴 세팅이 −25% 로 혼자 크게 깎여서 — 사용자 카드 \"고르게 맞추기\" · 치명 확률은 95% 상한이 있어 겹쳐도 끝이 있음). 예전 아이템은 읽을 때 부옵션 값 × 0.5 (치명타 확률 × 0.75 — ArmorData.SUB_VERSION 3)",
     "subs": {"power": [1, 2.25], "atkFlat": [0.6, 1.35], "crit": [3.38, 6], "critDmg": [1.75, 3.15], "aspd": [0.75, 1.5], "cdr": [0.6, 1.5], "rune": [0.9, 2.25], "basic": [0.9, 2.25], "skill": [0.9, 2.25], "boss": [0.6, 1.5], "mob": [0.6, 1.5]},
-    "typeNames": {"sword": "검", "dagger": "단검", "axe": "도끼", "shield": "방패", "bow": "활", "wand": "완드", "greatsword": "마검", "lance": "창", "scythe": "낫", "hammer": "망치", "scepter": "홀"},
+    "typeNames": {"sword": "검", "dagger": "단검", "axe": "도끼", "shield": "방패", "bow": "활", "wand": "완드", "greatsword": "마검", "lance": "창", "scythe": "낫", "hammer": "망치", "scepter": "홀", "tome": "마법책"},
     "typeOnly": {"greatsword": ["laevateinn", "mistilteinn"]},
     "cells": {
       "common": {"0": "iron", "5": "iron", "10": "iron", "15": "steel", "20": "steel", "30": "steel", "40": "steel", "50": "granite", "55": "granite"},
@@ -364,18 +368,22 @@
     {"type": "scythe", "grade": "noble", "level": 10, "drops": [["nisse", 6], ["gulon", 6]], "emerald": 32, "ore": 0},
     {"type": "hammer", "grade": "noble", "level": 10, "drops": [["boar", 6], ["gulon", 6]], "emerald": 32, "ore": 0},
     {"type": "scepter", "grade": "noble", "level": 10, "drops": [["scarecrow", 8], ["nisse", 6]], "emerald": 32, "ore": 0},
+    {"type": "tome", "grade": "noble", "level": 10, "drops": [["nisse", 8], ["gulon", 6]], "emerald": 32, "ore": 0},
     {"type": "lance", "grade": "noble", "level": 20, "drops": [["sand_scorpion", 8], ["crab", 6]], "emerald": 64, "ore": 0},
     {"type": "scythe", "grade": "noble", "level": 20, "drops": [["worm_larva", 8], ["sand_scorpion", 6]], "emerald": 64, "ore": 0},
     {"type": "hammer", "grade": "noble", "level": 20, "drops": [["skeljaskrimsli", 8], ["crab", 6]], "emerald": 64, "ore": 0},
     {"type": "scepter", "grade": "noble", "level": 20, "drops": [["crab", 8], ["worm_larva", 6]], "emerald": 64, "ore": 0},
+    {"type": "tome", "grade": "noble", "level": 20, "drops": [["worm_larva", 8], ["gulon", 6]], "emerald": 64, "ore": 0},
     {"type": "lance", "grade": "hero", "level": 30, "mat": "worm_fang", "count": 8, "also": [["kraken_ink", 4]], "drops": [["grendel", 8], ["crab", 6]], "emerald": 64, "ore": 2},
     {"type": "scythe", "grade": "hero", "level": 30, "mat": "kraken_ink", "count": 8, "also": [["kraken_eye", 4]], "drops": [["grendel", 8], ["nix", 6]], "emerald": 64, "ore": 2},
     {"type": "hammer", "grade": "hero", "level": 30, "mat": "worm_heart", "count": 8, "also": [["worm_fang", 4]], "drops": [["crab", 10], ["skeljaskrimsli", 6]], "emerald": 64, "ore": 2},
     {"type": "scepter", "grade": "hero", "level": 30, "mat": "kraken_eye", "count": 8, "also": [["worm_heart", 4]], "drops": [["nix", 10], ["worm_larva", 6]], "emerald": 64, "ore": 2},
+    {"type": "tome", "grade": "hero", "level": 30, "mat": "kraken_ink", "count": 8, "also": [["kraken_eye", 4]], "drops": [["nix", 10], ["skeljaskrimsli", 6]], "emerald": 64, "ore": 2},
     {"type": "lance", "grade": "transcend", "level": 40, "mat": "skoll_fang", "count": 10, "also": [["ygg_branch", 5], ["worm_fang", 4]], "drops": [["frost_wolf", 12], ["troll", 8]], "emerald": 128, "ore": 4},
     {"type": "scythe", "grade": "transcend", "level": 40, "mat": "ygg_root", "count": 10, "also": [["hati_mane", 5], ["kraken_ink", 4]], "drops": [["draugr", 12], ["frost_wolf", 8]], "emerald": 128, "ore": 4},
     {"type": "hammer", "grade": "transcend", "level": 40, "mat": "ymir_bone", "count": 10, "also": [["skoll_fang", 5], ["worm_heart", 4]], "drops": [["frost_giant", 12], ["troll", 8]], "emerald": 128, "ore": 4},
-    {"type": "scepter", "grade": "transcend", "level": 40, "mat": "hati_mane", "count": 10, "also": [["ymir_heart", 5], ["kraken_eye", 4]], "drops": [["frost_giant", 12], ["draugr", 8]], "emerald": 128, "ore": 4}
+    {"type": "scepter", "grade": "transcend", "level": 40, "mat": "hati_mane", "count": 10, "also": [["ymir_heart", 5], ["kraken_eye", 4]], "drops": [["frost_giant", 12], ["draugr", 8]], "emerald": 128, "ore": 4},
+    {"type": "tome", "grade": "transcend", "level": 40, "mat": "ygg_root", "count": 10, "also": [["ymir_heart", 5], ["kraken_ink", 4]], "drops": [["draugr", 12], ["frost_giant", 8]], "emerald": 128, "ore": 4}
   ],
   "RUNES": {
     "_comment": "12단계: 정령사 초월 룬 '정령왕의 부름' → '정령왕 강림' (spiritKing — 네 정령 공격 mult × hits, 합체한 정령왕의 원소 마무리 넷 elemMult, 원소 붕괴 burstMult: 합 ×32 그대로). 계열 표는 통째로 바뀌므로 다른 등급은 애드온 그대로 옮겨 둠. 0.12.6: 사신 계열 (reaper — 사용자 요청 '사신의 룬 추가해서 낫 전용 룬') 을 더함: 낫을 든 동안만 씀 (RUNE_FAMILIES.reaper.weapon), 피의 초승달 컨셉 (핏빛 초승달 · 출혈 · 흡혈), 배율 합은 다른 계열과 같은 등급 기준 (4 · 7 · 12 · 20 · 32 — 출혈 dot × dots 포함) 0.16.0: 한정 초월 룬 셋 (사용자 요청 '한정 초월 룬 — 총 스탯의 합으로 계수') — 계열 arcana · dipper · skyeye 는 초월 하나씩 (RUNE_LIMITED_ORDER, 일반 · 고급 · 스탯 뽑기권에는 나오지 않고 한정 뽑기의 초월 픽업으로만). 배율 합 34 (사용자 요청 '5% ~ 12% 더 쎄게' — 다른 초월 32 보다 6.25% 위: 만상귀일 구슬 17 (스탯 비율로 나눔) + 귀일 폭발 crush 17 · 칠성 강림 별빛 2 × 7 + 별 낙하 crush 20 · 천공의 눈 광선 3 × 6 + 마무리 폭발 crush 16 — 돌파는 rune_break.json: 3돌 42 · 6돌 55, 처음 설계 32 · 38 ~ 39.2 · 49.4 ~ 50 보다 6 ~ 11%), 재사용 대기 36초. height 는 하늘 그림의 가장 높은 자리 (시전자와 겨눈 곳 거리 × 0.42 — 칠성 5칸 · 천공 6칸 이상, 1인칭 화면 위쪽 안에 들게). 0.17.0: 넷째 한정 초월 룬 무간참역 (endless — 사용자 요청 '무수한 참격 공격' 영역 룬, 이름 · 모습은 오리지널): 쓴 자리 반지름 radius 칸 영역, charge 틱 전개 → gap 틱마다 영역 안 모든 적 베기 mult × hits → finish 틱 뒤 마무리 일섬 crush (배율 합 2 × 10 + 14 = 34 — 다른 한정과 같음). 0.18.0: 다섯째 대지 가르기 (terra — 앞쪽 직선 대검 내려치기 crush + 여진 mult × hits). 0.19.0: 여섯째 한정 룬 세계수의 가호 (yggdrasil — 사용자 요청 '버프 계열 한정 룬 — 가하는 피해 증가 · 받는 피해 감소'): 피해 없음 (배율 합 0), charge 틱 뒤 쓴 자리 반지름 radius 칸 안 아군 (나 포함 — 결투 상대 빼고) 에게 ticks 틱 동안 가하는 피해 × (1 + 가호) · 받는 피해 × (1 − 가호, 다른 피해 감소와는 가장 센 것 하나), 가호 = graceUp (받는 피해는 graceCut) + min(gracePer × 네 스탯의 합, graceCap) — 넷 모두 돌파 계수를 곱함 (rune_break.json scaleKeys: 40렙 125포인트 0돌 20% · 3돌 26% · 6돌 32%). tree = 세계수 환영의 표시 크기 · dist · side = 나무 밑동 자리 (시전자 앞 · 왼쪽 칸 — 사진 검토: 바로 앞 8칸이면 줄기가 1인칭 화면 가운데의 적을 가리고 잎 지붕은 화면 위 밖, 앞 10 · 왼쪽 5.5칸이면 잎 지붕 위가 조금 잘림 → 앞 12 · 왼쪽 6칸 (6돌 큰 나무는 15 · 7.5칸)). 0.20.0: 일곱째 한정 룬 심연의 낙인 (abyss — 사용자가 고름: 추천 유틸 중 적 약화, 세계수의 가호와 곱연산): 피해 없음, 조준한 곳 (range 칸) 반지름 radius 칸 안 적 (보스 포함 · 플레이어 빼고) 에 charge 틱 뒤 ticks 틱 동안 낙인 — 모든 플레이어에게 받는 피해 × (1 + 낙인) · 그 적이 플레이어에게 주는 피해 × (1 − 낙인), 낙인 = brandUp (주는 피해는 brandCut) + min(brandPer × 네 스탯의 합, brandCap) × 돌파 계수 (scaleKeys — 40렙 125포인트 0돌 20% · 3돌 26% · 6돌 32%). 가호 · 다른 피해 감소와는 곱 (다른 층), 낙인끼리는 센 것 하나",
@@ -2382,7 +2390,7 @@
   },
   "MAGIC_WEAPON": {
     "_comment": "2026-12-23 완드 · 홀 = 마력 +N (사용자 '완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이 하고' · 카드 '마력 스탯에 더함'): core MagicWeapons. 마법 평타 = 마력 합 × (그 레벨 일반 무기 공격력 × 1포인트당 %), N = 공격력 배율 × (1/p + 기준 마력) − 기준 마력, 기준 마력 = 무기 레벨 × refPerLevel (60렙 스탯 180 — 예전 피해와 같은 자리)",
-    "types": ["wand", "scepter"],
+    "types": ["wand", "scepter", "tome"],
     "refPerLevel": 3
   },
   "STAT_ROLES": {
@@ -2396,7 +2404,7 @@
       "int": ["mage", "arcmage", "necromancer", "priest", "saint", "spellblade", "arcaneblade", "elementalblade", "warlock"]
     },
     "_coef8": "2026-12-23 사용자 \"워록을 마력기반 직업으로 변경하고 치명타가 안터지게 할거임\": 워록 = 마력 계수 (직업 스킬 · 홀 평타 마법 — 치명타 없음). 리메이크는 나중",
-    "weaponStat": {"wand": "int", "scepter": "int", "greatsword": "int", "shield": "vit"},
+    "weaponStat": {"wand": "int", "scepter": "int", "tome": "int", "greatsword": "int", "shield": "vit"},
     "_basicPer": "평타 1포인트당 공격력을 무기 종류로 따로 (없으면 무기 종류의 perPoint — 방패 · 망치 0.5% — 아니면 rate). 홀 1.5%: 요구 체력이 없어지고 민첩 (공속) 을 찍을 수 있어 사제 · 세인트의 홀 평타가 예전보다 +24% → 사제 · 세인트 피해가 예전 +4% (검사의 0.85 — 탱커 · 힐러는 검사보다 충분히 낮게) 라 홀 평타만 (직업 스킬 · 회복 · 룬은 그대로, 워록의 힘 계수와 같음)",
     "basicPer": {"scepter": 0.015},
     "_hammer10": "2026-12-25 팔라딘 (탱커 성기사 → 브루저 — 사용자 \"전사랑 비슷한 포지션\"): 팔라딘 · 썬더로드는 힘 계수 (coef.vit 에서 뺌), 망치는 도끼처럼 힘 무기 (weaponStat 에서 뺌 · TYPES.hammer 힘 2 : 체력 1 · 1포인트 0.5% → 힘 1.5%) — 망치 피해 1.25 는 그대로",
@@ -2552,7 +2560,8 @@
       "hammer": ["chop"],
       "lance": ["thrust", "lance_sweep"],
       "shield": ["bash"],
-      "scepter": ["smite"]
+      "scepter": ["smite"],
+      "tome": ["tome_basic", "tome_basic2"]
     },
     "comboWindow": 24,
     "_ranged": "2026-11-27 사용자 \"활하고 완드는 알아서 만들어봐\": 활 · 완드 평타의 3인칭 몸 동작 (뼈 몸 · 모드 화면 — 1인칭 무기 프레임은 그대로 shoot · cast, RpgCombat.fireRanged). 활 = 몸을 옆으로 틀어 당긴 뒤 바로 놓음 (화살이 누르는 순간 나가 놓는 때를 앞으로 — 2틱 · 공속 빠르기), 완드 = 팔을 들어 끝으로 원을 그리다 시전 끝 (castTicks 10) 에 왼발을 내딛으며 앞으로 내지름 (빠르기 1 — 시전 틱이 공속과 상관없어 내지르는 때가 광선과 같게, 시전을 시작할 때 한 번)",
@@ -2579,7 +2588,9 @@
         "lance_sweep": {"shape": "arc", "range": 3.4, "angle": 160, "height": 2.2},
         "axe_sweep": {"shape": "arc", "range": 3.0, "angle": 160, "height": 2.2},
         "bash": {"shape": "arc", "range": 2.6, "angle": 100, "height": 2.4},
-        "smite": {"shape": "band", "range": 3.0, "width": 1.8, "height": 3.2}
+        "smite": {"shape": "band", "range": 3.0, "width": 1.8, "height": 3.2},
+        "tome_basic": {"shape": "arc", "range": 2.6, "angle": 100, "height": 2.4},
+        "tome_basic2": {"shape": "arc", "range": 2.6, "angle": 100, "height": 2.4}
       },
       "scale": {},
       "_reach": "0.40.0 참격 궤적 (사용자 \"모션에 맞게 칼이 지나간 곳에 참격이 남게\"): 참격이 무기가 지나간 띠가 되어, 범위 피해의 거리도 그 띠가 닿는 곳 (무기 색 빛의 바깥 가장자리 — 눈에서 수평 거리) 으로. 무기 종류마다 [보통, 희귀, 고귀, 영웅, 초월] 칸 (무기 모델 길이 — python3 tools/blade_trail_preview.py --reach). 표에 없는 종류 (방패) 와 shapes 에 fixed 가 있는 동작 (0.42.0 창 찌르기 — 줄 4칸) 은 shapes 의 range × scale. 창 (0.42.0) 은 가로 휘두르기 궤적이 닿는 곳 (lance_sweep 의 range 3.4 는 표가 없을 때만). 가로 베기 부채꼴 160° · X자 120° 도 궤적이 덮는 앞쪽 폭.",
@@ -2591,6 +2602,7 @@
         "axe": [1.9, 1.9, 1.9, 1.95, 2.75],
         "hammer": [2.05, 2.1, 2.15, 2.4, 2.0],
         "scepter": [2.7, 2.65, 2.8, 2.8, 3.3],
+        "tome": [2.4, 2.4, 2.4, 2.4, 2.4],
         "lance": [3.45, 3.55, 3.55, 3.65, 3.9]
       }
     },

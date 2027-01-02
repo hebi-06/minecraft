@@ -1,0 +1,130 @@
+{
+ "id": "spirit_ninetail",
+ "scale": 1.0,
+ "tw": 64,
+ "th": 64,
+ "cubes": 62,
+ "chunky": true,
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot": [
+    0.0,
+    10.0,
+    3.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    13.0,
+    -9.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legFR",
+   "parent": "body",
+   "pivot": [
+    2.4,
+    8.0,
+    -6.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legFL",
+   "parent": "body",
+   "pivot": [
+    -2.4,
+    8.0,
+    -6.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBR",
+   "parent": "body",
+   "pivot": [
+    2.4,
+    8.0,
+    5.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBL",
+   "parent": "body",
+   "pivot": [
+    -2.4,
+    8.0,
+    5.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "tailR",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    12.0,
+    7.0
+   ],
+   "rot": [
+    -34.0,
+    0.0,
+    -52.0
+   ]
+  },
+  {
+   "name": "tailC",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    12.0,
+    7.0
+   ],
+   "rot": [
+    -34.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tailL",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    12.0,
+    7.0
+   ],
+   "rot": [
+    -34.0,
+    0.0,
+    52.0
+   ]
+  }
+ ],
+ "anims": {
+  "idle": null,
+  "run": 0.2,
+  "bite": 0.4,
+  "whip": 0.65,
+  "summon": 0.35,
+  "vanish": 0.4
+ }
+}

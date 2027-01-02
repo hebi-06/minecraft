@@ -69,6 +69,7 @@ import weapon_c_wolfbone  # noqa: E402
 import weapon_c_worldtree  # noqa: E402
 import weapon_cards  # noqa: E402
 import weapon_laevateinn  # noqa: E402
+import weapon_tomes  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "tools", "weapon_art")
@@ -110,8 +111,8 @@ def all_types(base, more):
     return out
 
 
-def concept_weapons():
-    """[(종류, 컨셉 키, 컨셉, [레벨])] — core WeaponConcepts.allIds 와 같은 차례"""
+def concept_weapons(only_types=None):
+    """[(종류, 컨셉 키, 컨셉, [레벨])] — core WeaponConcepts.allIds 와 같은 차례. only_types = 그 종류만"""
     base, more = rules()
     cfg = more["WEAPON_CONCEPTS"]
     types = all_types(base, more)
@@ -120,7 +121,7 @@ def concept_weapons():
     for key in cfg["order"]:
         c = cfg["concepts"][key]
         for t in types:
-            if t in only and key not in only[t]:
+            if (t in only and key not in only[t]) or (only_types and t not in only_types):
                 continue
             out.append((t, key, c, sorted(int(l) for l in c["levels"])))
     return out
@@ -182,12 +183,17 @@ def item_definition(icon_model, hand_model):
                       "fallback": {"type": "minecraft:model", "model": hand_model}}}
 
 
-def build_cards(assets, wtype, key, c, design):
+def build_tome(assets, key, c):
+    """2027-01-02 마법책 (tools/weapon_tomes.py): 모든 컨셉이 제 책 한 권 — 예전 디자인이 없는 종류라 손 자세도 그 도구가 정함"""
+    return build_cards(assets, "tome", key, c, weapon_tomes.TOMES[key](), weapon_tomes.__name__, lambda: weapon_tomes.icon_of(weapon_tomes.TOMES[key]))
+
+
+def build_cards(assets, wtype, key, c, design, tool=None, icon=None):
     """2026-12-29 부터의 새 디자인: 모델 (면 카드) · 그림 둘 · 아이콘"""
     import weapon_job_skins  # (self_mark_guard 표시와 우연히 같은 색을 피함)
     name = "%s_c_%s" % (wtype, key)
     model, images, mcmeta, stats = weapon_cards.build(
-        design, name, "MMO RPG — %s %s (tools/%s.py 가 만듦, 손으로 고치지 않음)" % (c["name"], wtype, CARDS[key].__name__))
+        design, name, "MMO RPG — %s %s (tools/%s.py 가 만듦, 손으로 고치지 않음)" % (c["name"], wtype, tool or CARDS[key].__name__))
     tex = os.path.join(assets, "textures", "item", "model", name)
     os.makedirs(os.path.dirname(tex), exist_ok=True)
     for f in (tex + ".png.mcmeta", tex + "_a.png", tex + "_a.png.mcmeta"):  # (자리표의 움직이는 그림 표가 남지 않게)
@@ -202,21 +208,27 @@ def build_cards(assets, wtype, key, c, design):
     with open(model_path, "w", encoding="utf-8") as f:
         json.dump(model, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
-    whole, strip, _, _ = weapon_laevateinn.build(design)
     print("%-22s 면 %4d · 그림 %s + %s" % (name, stats["faces"], stats["static"], stats["anim"]))
+    if icon:
+        return weapon_job_skins.unmark(icon())
+    whole, strip, _, _ = weapon_laevateinn.build(design)
     return weapon_job_skins.unmark(CARDS[key].icon(whole, weapon_laevateinn.frames_of(whole, strip)[0], design))
 
 
-def build(assets, report=None, only=None):
+def build(assets, report=None, only=None, types=None):
     meta = json.load(open(os.path.join(ART, "designs.json"), encoding="utf-8"))
     src_assets = ASSETS  # 부모 모델 · 원본 텍스처는 늘 진짜 자리에서 읽음
     n_items = n_designs = 0
-    for wtype, key, c, levels in concept_weapons():
+    for wtype, key, c, levels in concept_weapons(types):
         if only and key not in only:
             continue
         name = "%s_%s" % (wtype, key)
         real = DESIGNS.get(name)
-        if real:
+        if wtype == "tome":
+            icon = build_tome(assets, key, c)
+            hand_model = "rpg:item/model/tome_c_" + key
+            n_designs += 1
+        elif real:
             hand_model = "rpg:item/model/" + real
             icon_src = Image.open(os.path.join(ART, real + ".icon.png")).convert("RGBA")
             icon = icon_src
@@ -265,6 +277,9 @@ def build(assets, report=None, only=None):
             n_items += 1
         if report is not None:
             report.append((wtype, key, icon))
+    tome = rules()[1].get("TYPE_ONLY", {}).get("tome")
+    if tome and not only:
+        n_items += weapon_tomes.write_legacy(assets, tome)
     return n_designs, n_items
 
 
@@ -290,12 +305,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--only", nargs="+", help="컨셉 키 — 그 컨셉만")
+    ap.add_argument("--types", nargs="+", help="무기 종류 — 그 종류만")
     ap.add_argument("--preview")
     args = ap.parse_args()
     if args.check:
         tmp = tempfile.mkdtemp(prefix="wconcept")
         try:
-            build(tmp, only=args.only)
+            build(tmp, only=args.only, types=args.types)
             bad = []
             for rel, f in sorted(files_of(tmp).items()):
                 cur = os.path.join(ASSETS, rel)
@@ -309,7 +325,7 @@ def main():
             shutil.rmtree(tmp, ignore_errors=True)
         return
     report = []
-    n_designs, n_items = build(ASSETS, report, args.only)
+    n_designs, n_items = build(ASSETS, report, args.only, args.types)
     print("디자인 %d · 아이템 정의 %d" % (n_designs, n_items))
     if args.preview:
         keys = []

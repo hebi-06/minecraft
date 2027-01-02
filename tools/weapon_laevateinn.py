@@ -614,6 +614,9 @@ def face_points(p, face, a, b):
 def hand_display(design, lo, hi):
     """그 종류의 초월 디자인 (design.parent) 과 같은 뼈대 · 1인칭 자세로 손 자세를 계산 (weapon_models.convert — 상자 묶음의 범위만 넘김).
     → (k, C0, display): 모델 좌표 = k · 디자인 좌표 + C0"""
+    if design.wtype == "tome":  # 2027-01-02 마법책: 손 앞에 떠 있는 제 자세
+        import weapon_tome_kit
+        return weapon_tome_kit.hand_display(lo, hi)
     meta = json.load(open(os.path.join(ART, "designs.json"), encoding="utf-8"))["designs"][design.parent]
     if design.fp_scale:
         meta = dict(meta)

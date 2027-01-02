@@ -1,0 +1,234 @@
+{
+ "id": "spirit_chimera",
+ "scale": 1.0,
+ "tw": 128,
+ "th": 128,
+ "cubes": 80,
+ "chunky": true,
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot": [
+    0.0,
+    14.0,
+    10.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "mane",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    20.0,
+    -15.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    20.0,
+    -17.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [
+    0.0,
+    15.0,
+    -21.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "armR",
+   "parent": "body",
+   "pivot": [
+    6.5,
+    16.0,
+    -11.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "armL",
+   "parent": "body",
+   "pivot": [
+    -6.5,
+    16.0,
+    -11.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legR",
+   "parent": "body",
+   "pivot": [
+    5.0,
+    13.0,
+    9.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legL",
+   "parent": "body",
+   "pivot": [
+    -5.0,
+    13.0,
+    9.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "wingR",
+   "parent": "body",
+   "pivot": [
+    7.0,
+    25.0,
+    -6.0
+   ],
+   "rot": [
+    0.0,
+    -14.0,
+    22.0
+   ]
+  },
+  {
+   "name": "wingR2",
+   "parent": "wingR",
+   "pivot": [
+    23.0,
+    25.0,
+    -6.0
+   ],
+   "rot": [
+    0.0,
+    -10.0,
+    10.0
+   ]
+  },
+  {
+   "name": "wingL",
+   "parent": "body",
+   "pivot": [
+    -7.0,
+    25.0,
+    -6.0
+   ],
+   "rot": [
+    0.0,
+    14.0,
+    -22.0
+   ]
+  },
+  {
+   "name": "wingL2",
+   "parent": "wingL",
+   "pivot": [
+    -23.0,
+    25.0,
+    -6.0
+   ],
+   "rot": [
+    0.0,
+    10.0,
+    -10.0
+   ]
+  },
+  {
+   "name": "tail1",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    18.0,
+    13.0
+   ],
+   "rot": [
+    46.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tail2",
+   "parent": "tail1",
+   "pivot": [
+    0.0,
+    18.0,
+    21.0
+   ],
+   "rot": [
+    -6.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tail3",
+   "parent": "tail2",
+   "pivot": [
+    0.0,
+    18.0,
+    29.0
+   ],
+   "rot": [
+    -6.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tail4",
+   "parent": "tail3",
+   "pivot": [
+    0.0,
+    18.0,
+    37.0
+   ],
+   "rot": [
+    -40.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tail5",
+   "parent": "tail4",
+   "pivot": [
+    0.0,
+    18.0,
+    45.0
+   ],
+   "rot": [
+    -40.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "anims": {
+  "idle": null,
+  "roar": 0.9,
+  "breath": 1.3,
+  "stomp": 1.1,
+  "summon": 0.6,
+  "vanish": 0.6
+ }
+}
