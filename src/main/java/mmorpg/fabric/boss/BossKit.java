@@ -149,7 +149,7 @@ public final class BossKit {
 
     /** 2027-01-02 그 사람이 아직 서서 싸우는지 (기억해 둔 사람을 나중 틱에 쓸 때 — 나감 · 쓰러짐 · 쓰러져 관전 중이면 아님: BossGraves 의 관전자는 isAlive 가 참) */
     public static boolean standing(ServerPlayer p) {
-        return p != null && !p.isRemoved() && p.isAlive() && !p.isSpectator();
+        return p != null && !p.isRemoved() && p.isAlive() && modeOf(p) != GameType.SPECTATOR;
     }
 
     /** 싸움에 들어간 것으로 보는 플레이어: 필드 + BOSS.combatMargin 칸 (울타리 · 성문 자리까지) 안, 싸울 수 있는 상태 */

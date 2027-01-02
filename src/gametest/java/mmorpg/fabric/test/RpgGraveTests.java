@@ -206,22 +206,23 @@ public final class RpgGraveTests {
         String[] hold = new String[1];
         Arena.Altar a = field(level, 1, hold);
         Vec3 c = Arena.arenaCenter(a);
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) level.setBlock(BlockPos.containing(c.x + 9 + dx, a.y - 1, c.z + 9 + dz), Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
         ServerPlayer sp = player(h, a, 2, 14);
         Bosses.Enc enc = BossFields.start(sp, a);
         h.assertTrue(enc != null, "fight started");
         h.runAfterDelay((long) Arena.BOSS.num("summonDelay") + 8, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.locked.size() == 1, "alone in the fight");
             freeze(enc);
+            for (int dx = -1; dx <= 1; dx++) { // 밀밭 바닥이 깔린 뒤에 (싸움이 시작될 때 모듈이 바닥을 다시 놓음)
+                for (int dz = -1; dz <= 1; dz++) level.setBlock(BlockPos.containing(c.x + 9 + dx, a.y - 1, c.z + 9 + dz), Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
             at(sp, new Vec3(c.x + 9, a.y + 2, c.z + 9));
             Vec3 died = sp.position();
             Status.kill(sp, enc.boss);
             BossGraves.Down d = BossGraves.of(sp.getUUID());
             h.assertTrue(d != null && enc.wipeAt > Tasks.now(), "alone = a wipe at once");
             BlockPos under = BlockPos.containing(d.at().x, d.at().y - 0.5, d.at().z);
-            h.assertTrue(level.getBlockState(under).is(Blocks.STONE) && BossKit.hdist(d.at(), died) < 4.6, "grave on solid ground beside the lava: " + d.at() + " on "
+            h.assertTrue(level.getBlockState(under).getFluidState().isEmpty() && !level.getBlockState(under).isAir() && BossKit.hdist(d.at(), died) > 1.3
+                    && BossKit.hdist(d.at(), died) < 4.6, "grave on solid ground beside the lava: " + d.at() + " on "
                     + level.getBlockState(under));
             h.runAfterDelay(66, () -> {
                 h.assertTrue(Bosses.encounterAt(a) == null && up(sp), "fight over · up again (" + mode(sp) + ")");

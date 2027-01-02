@@ -112,8 +112,9 @@ public final class BossGraves {
         UUID helper;
         /** 부활을 다 써서 더 살릴 수 없음 */
         boolean closed;
-        /** 접속이 끊김 */
+        /** 접속이 끊김 · 끊긴 뒤 다시 보이기 시작한 틱 (0 = 아직) */
         boolean away;
+        long backAt;
         /** 연출이 끝나 자유롭게 보는 중 */
         boolean free;
         boolean watched;
@@ -495,13 +496,13 @@ public final class BossGraves {
             return;
         }
         ServerPlayer sp = online(d);
-        if (d.away) {
-            if (sp == null || !back(d, sp)) return;
-        } else if (sp == null) {
+        if (sp == null) {
             d.away = true;
+            d.backAt = 0;
+            return;
         }
-        if (d.away) return;
-        if (!sp.isSpectator()) { // 운영자가 게임 모드를 바꿈: 그대로 둠
+        if (d.away && !back(d, sp, now)) return;
+        if (BossKit.modeOf(sp) != GameType.SPECTATOR) { // 운영자가 게임 모드를 바꿈: 그대로 둠
             drop(d, sp);
             return;
         }
@@ -706,6 +707,7 @@ public final class BossGraves {
         Down d = DOWN.get(sp.getUUID());
         if (d == null || d.away) return;
         d.away = true;
+        d.backAt = 0;
         d.free = false;
         d.helper = null;
         d.done = 0;
@@ -721,10 +723,11 @@ public final class BossGraves {
     }
 
     /** 끊겼던 사람이 그 자리로 돌아옴 → 다시 관전 (다른 곳에 있으면 기다림 — 오래면 빠짐). 관전으로 되돌렸으면 true */
-    private static boolean back(Down d, ServerPlayer sp) {
-        if (sp.tickCount < 10 || mmorpg.fabric.quest.CharSelectScene.active(sp)) return false;
+    private static boolean back(Down d, ServerPlayer sp, long now) {
+        if (d.backAt == 0) d.backAt = now;
+        if (now - d.backAt < 10 || mmorpg.fabric.quest.CharSelectScene.active(sp)) return false;
         if (sp.level() != d.level || sp.position().distanceTo(d.at) > 24) {
-            if (sp.tickCount > 200) {
+            if (now - d.backAt > 200) {
                 d.enc.locked.remove(d.id);
                 lost(d);
             }
@@ -745,7 +748,7 @@ public final class BossGraves {
         if (raw == null) return;
         Props.set(sp, KEY, null);
         String[] p = raw.split("\\|");
-        if (!sp.isSpectator() || p.length < 4) return;
+        if (BossKit.modeOf(sp) != GameType.SPECTATOR || p.length < 4) return;
         try {
             sp.setGameMode(GameType.valueOf(p[0]));
             sp.teleportTo(sp.level(), Double.parseDouble(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]), Set.of(), sp.getYRot(), 0F, true);

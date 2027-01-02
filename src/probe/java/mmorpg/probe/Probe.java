@@ -119,6 +119,12 @@ public final class Probe implements ClientModInitializer {
     private static void now(String cmd) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gameMode == null) return;
+        if (cmd.startsWith("cam on ")) { // 2027-01-02 "now cam off" 뒤에 다시 영상 카메라로
+            camFilm(mc, cmd.substring(7));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+            return;
+        }
         if (cmd.startsWith("cam film ")) { // 2027-01-01 영상 중에 카메라 자리를 옮김 (발드르 「눈먼 형제」 — 옆에서)
             camFilm(mc, cmd.substring(9));
             return;
@@ -173,6 +179,15 @@ public final class Probe implements ClientModInitializer {
                 clickKey(mc.options.keyAttack);
                 log("now attack");
             }
+            // 2027-01-02 영상 중에 진짜 화면으로 (보스전에서 쓰러져 관전 — HUD · 1인칭) · 클라이언트가 아는 게임 모드
+            case "cam off" -> {
+                filmCam = null;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                if (mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+                log("now cam off");
+            }
+            case "mode" -> log("now mode local " + mc.gameMode.getPlayerMode() + " · list spectator " + mc.player.isSpectator() + " · flying " + mc.player.getAbilities().flying
+                    + " · camera " + (mc.getCameraEntity() == null ? "none" : mc.getCameraEntity().getType()) + " · at " + mc.player.position());
             case "sneak on", "sneak off" -> {
                 mc.options.keyShift.setDown(cmd.endsWith("on"));
                 log("now " + cmd);

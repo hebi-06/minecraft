@@ -2710,6 +2710,10 @@ final class VanillaProbe {
             mountKeysFilm(p, step);
             return;
         }
+        if (which.startsWith("grave")) { // grave (허수아비 킹) · grave_<보스 키>
+            graveFilm(p, step, which.length() > 6 ? which.substring(6) : "scarecrow_king", which);
+            return;
+        }
         if (which.startsWith("raid_")) {
             raidFilm(p, step, which.substring(5), 0);
             return;
@@ -3548,6 +3552,205 @@ final class VanillaProbe {
             say(p, "cam off");
             say(p, "cam first");
             p.getInventory().setItem(slot, keep);
+            film(p, step + 1);
+        });
+    }
+
+    /** 2027-01-02 둘째 사람 (가짜 연결 — 게임 시험의 시험 플레이어와 같게): 파티가 있어야 하는 영상 */
+    private static ServerPlayer extra(MinecraftServer s, ServerLevel level, String name, Vec3 at, float yaw) {
+        com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("mmorpg-film:" + name)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)), name);
+        net.minecraft.server.network.CommonListenerCookie cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer b = new ServerPlayer(s, level, profile, cookie.clientInformation());
+        net.minecraft.network.Connection c = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(c);
+        s.getPlayerList().placeNewPlayer(c, b, cookie);
+        try {
+            java.lang.reflect.Method m = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredMethod("markClientLoaded");
+            m.setAccessible(true);
+            m.invoke(b.connection);
+        } catch (ReflectiveOperationException e) {
+            log("extra player: " + e);
+        }
+        b.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        mmorpg.fabric.boss.BossKit.place(b, level, at, yaw);
+        return b;
+    }
+
+    /** 가짜 사람이 to 로 걸어감 (ticks 틱 — 걷는 쪽을 봄) */
+    private static void walk(ServerPlayer b, Vec3 to, int ticks) {
+        Vec3 from = b.position();
+        float yaw = (float) Math.toDegrees(Math.atan2(-(to.x - from.x), to.z - from.z));
+        for (int i = 1; i <= ticks; i++) {
+            double k = i / (double) ticks;
+            Tasks.later(i, () -> {
+                if (b.isRemoved() || b.isSpectator()) return;
+                b.snapTo(from.x + (to.x - from.x) * k, to.y, from.z + (to.z - from.z) * k, yaw, 0F);
+                b.setYHeadRot(yaw);
+                b.setYBodyRot(yaw);
+            });
+        }
+    }
+
+    /**
+     * 2027-01-02 보스전 묘비 (scene:grave — films/vanilla_scene_grave · boss.BossGraves): 둘이 싸우다 동료가 쓰러짐 → 묘비 → 곁에 10초 서서 살림 → 내가 쓰러짐 → 묘비 연출 →
+     * 관전 (자유 시점 · 진짜 좌클릭 = 동료를 따라감 · 진짜 Shift = 자유) → 동료가 살림 → 부활을 다 쓴 뒤의 어두운 묘비 → 모두 쓰러짐 → 제자리에서 일어남
+     */
+    private static void graveFilm(ServerPlayer p, int step, String key, String which) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        p.closeContainer();
+        clearStrays(server);
+        mmorpg.fabric.quest.TheaterScenes.seeAll(p);
+        if (mmorpg.fabric.job.JobSystem.jobOf(p).isEmpty()) mmorpg.fabric.job.JobSystem.setJob(p, "swordsman");
+        p.getAbilities().mayfly = true;
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        int by = Math.max(p.getBlockY(), level.getMinY() + 10);
+        BlockPos pos = new BlockPos(7000 + step * 300, by, 7000);
+        run(server, "tp " + NAME + " " + pos.getX() + " " + (by + 8) + " " + (pos.getZ() + 10) + " 180 20");
+        Tasks.later(40, () -> {
+            if (p.isRemoved()) return;
+            mmorpg.fabric.boss.Arena.Altar al = mmorpg.fabric.boss.Arena.addAltar(key, mmorpg.fabric.npc.NpcData.dimId(level), pos);
+            al.cooldownUntil = 0;
+            al.field = true;
+            mmorpg.fabric.boss.BossCooldowns.clear(p, null);
+            boolean building = mmorpg.fabric.boss.ArenaBuild.buildArena(al, null);
+            if (!building) {
+                stoneField(level, pos, mmorpg.fabric.boss.Arena.arenaSize(al).radius());
+                al.built = true;
+            }
+            graveWait(p, step, key, which, al, 0);
+        });
+    }
+
+    private static void graveWait(ServerPlayer p, int step, String key, String which, mmorpg.fabric.boss.Arena.Altar al, int waited) {
+        if (p.isRemoved()) return;
+        if ((mmorpg.fabric.boss.ArenaBuild.isBuilding(al) || !al.built) && waited < 2400) {
+            Tasks.later(20, () -> graveWait(p, step, key, which, al, waited + 20));
+            return;
+        }
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        Vec3 c = mmorpg.fabric.boss.Arena.arenaCenter(al);
+        p.getAbilities().flying = false;
+        p.getAbilities().mayfly = false;
+        p.onUpdateAbilities();
+        mmorpg.fabric.RpgHealth.healFull(p);
+        run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %d %.2f 180 4", NAME, c.x + 1, al.y, c.z + 13));
+        ServerPlayer b = extra(server, level, "Freyr", new Vec3(c.x - 4.5, al.y, c.z + 9.5), 180F);
+        mmorpg.fabric.quest.TheaterScenes.seeAll(b);
+        Tasks.later(8, () -> {
+            net.minecraft.world.item.Item sword = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_l30_hero"));
+            int slot = VanillaCosmetics.equippedIndex(b);
+            b.getInventory().setItem(slot, new ItemStack(sword));
+            b.getInventory().setSelectedSlot(slot);
+            mmorpg.fabric.job.JobSystem.setJob(b, "swordsman");
+            mmorpg.fabric.boss.BossKit.place(b, level, new Vec3(c.x - 4.5, al.y, c.z + 9.5), 180F);
+            mmorpg.fabric.party.Parties.testParty(p, b);
+        });
+        String name = "vanilla_scene_" + which;
+        int frames = 860;
+        int f0 = 30;
+        mmorpg.fabric.boss.Bosses.Enc[] enc = {null};
+        Tasks.later(20, () -> {
+            mmorpg.fabric.boss.BossGraves.falls = mmorpg.fabric.boss.BossGraves.revives = mmorpg.fabric.boss.BossGraves.wipes = 0;
+            enc[0] = mmorpg.fabric.boss.BossFields.start(p, al);
+            check("grave: fight with a party of two", enc[0] != null);
+        });
+        // 결계가 닫힌 뒤 (보스는 가만히 — 묘비를 보는 영상) 찍기 시작
+        int s0 = 20 + (int) mmorpg.fabric.boss.Arena.BOSS.num("summonDelay") + f0;
+        Tasks.later(s0 - 20, () -> {
+            if (enc[0] == null) return;
+            check("grave: both locked in", enc[0].locked != null && enc[0].locked.size() == 2);
+            mmorpg.fabric.boss.Bosses.hold(enc[0], true);
+            mmorpg.fabric.boss.Bosses.cast(enc[0], "pause", 100_000);
+            enc[0].farAt = Long.MAX_VALUE / 4;
+            say(p, "cam film 150 7.0 3.4 1.2 3.0 0.9");
+        });
+        Tasks.later(s0 - 4, () -> {
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film " + name + " " + frames);
+            Tasks.later(3, () -> censusWatch(name, frames));
+        });
+        java.util.function.BiConsumer<Integer, Runnable> at = (t, r) -> Tasks.later(s0 + t, () -> {
+            if (!p.isRemoved() && enc[0] != null) r.run();
+        });
+        Vec3[] g = new Vec3[3];
+        // 1 동료가 쓰러짐 → 곁에 서서 살림
+        at.accept(14, () -> {
+            mmorpg.fabric.skill.Status.kill(b, enc[0].boss);
+            var d = mmorpg.fabric.boss.BossGraves.of(b.getUUID());
+            check("grave: teammate down, grave up", d != null && b.isSpectator());
+            if (d != null) g[0] = d.at();
+        });
+        at.accept(60, () -> {
+            if (g[0] != null) run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f 120 6", NAME, g[0].x + 1.7, g[0].y, g[0].z + 1.5));
+            say(p, "now cam film 150 6.4 3.0 1.0 1.6 0.9");
+        });
+        at.accept(160, () -> {
+            var d = mmorpg.fabric.boss.BossGraves.of(b.getUUID());
+            check("grave: half way after five seconds " + (d == null ? "gone" : String.format(java.util.Locale.ROOT, "%.2f", d.progress())), d != null && d.progress() > 0.4
+                    && d.progress() < 0.6);
+        });
+        at.accept(272, () -> check("grave: teammate revived", !b.isSpectator() && mmorpg.fabric.boss.BossGraves.revives == 1 && !mmorpg.fabric.boss.BossGraves.isDown(b)));
+        // 2 내가 쓰러짐 → 연출 → 관전 (진짜 클라이언트의 화면 · 누름)
+        at.accept(296, () -> {
+            say(p, "now cam off");
+            walk(b, b.position().add(-4, 0, -2), 20);
+        });
+        at.accept(306, () -> {
+            mmorpg.fabric.skill.Status.kill(p, enc[0].boss);
+            var d = mmorpg.fabric.boss.BossGraves.of(p.getUUID());
+            check("grave: I am down, no death screen", d != null && p.isSpectator() && p.isAlive());
+            if (d != null) g[1] = d.at();
+        });
+        at.accept(366, () -> {
+            say(p, "now mode");
+            check("grave: free camera above the grave", g[1] != null && !Cutscene.watching(p) && p.position().distanceTo(g[1]) > 3);
+        });
+        at.accept(378, () -> say(p, "now attack"));
+        at.accept(384, () -> check("grave: a real left click follows the teammate", b.getUUID().equals(mmorpg.fabric.boss.BossGraves.watching(p))));
+        at.accept(388, () -> walk(b, b.position().add(7, 0, 1.5), 40));
+        at.accept(432, () -> {
+            say(p, "now mode");
+            say(p, "now sneak on");
+        });
+        at.accept(436, () -> say(p, "now sneak off"));
+        at.accept(440, () -> check("grave: a real Shift returns to the free camera", mmorpg.fabric.boss.BossGraves.watching(p) == null && p.getCamera() == p));
+        at.accept(444, () -> {
+            if (g[1] != null) walk(b, g[1].add(1.4, 0, 1.2), 16);
+        });
+        at.accept(674, () -> {
+            check("grave: I am revived at my grave", !p.isSpectator() && g[1] != null && mmorpg.fabric.boss.BossGraves.revives == 2 && p.position().distanceTo(g[1]) < 1.5);
+            say(p, "now mode");
+        });
+        at.accept(690, () -> say(p, "now cam on 150 7.0 3.4 1.2 3.0 0.9"));
+        // 3 부활을 다 씀: 어두운 묘비 → 모두 쓰러짐 → 제자리에서
+        at.accept(736, () -> {
+            mmorpg.fabric.skill.Status.kill(b, enc[0].boss);
+            var d = mmorpg.fabric.boss.BossGraves.of(b.getUUID());
+            check("grave: no revives left, dark grave", d != null && d.closed());
+        });
+        at.accept(780, () -> {
+            say(p, "now cam off");
+            g[2] = p.position();
+            mmorpg.fabric.skill.Status.kill(p, enc[0].boss);
+            check("grave: wipe", enc[0].wipeAt > 0 && mmorpg.fabric.boss.BossGraves.wipes == 1);
+        });
+        at.accept(848, () -> check("grave: everyone up where they fell, not at the spawn", !p.isSpectator() && !b.isSpectator() && mmorpg.fabric.boss.Bosses.encounterAt(al) == null
+                && p.position().distanceTo(g[2]) < 1.5 && p.getHealth() > p.getMaxHealth() * 0.95));
+        Tasks.later(s0 + frames + 20, () -> {
+            say(p, "now sneak off");
+            if (enc[0] != null && mmorpg.fabric.boss.Bosses.encounterAt(al) == enc[0]) mmorpg.fabric.boss.Bosses.endEncounter(enc[0], "manual");
+            mmorpg.fabric.boss.Arena.removeAltar(al);
+            mmorpg.fabric.party.Parties.testLeave(b);
+            server.getPlayerList().remove(b);
+            run(server, "tick rate 20");
             film(p, step + 1);
         });
     }
