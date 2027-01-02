@@ -5391,7 +5391,7 @@ final class VanillaProbe {
             if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
             double[] cam = jobView(id);
             // 모드 직업 영상 (RpgFilm) 과 같은 카메라: 보는 쪽에서 왼쪽 뒤 125° · 몸 앞 2.5칸을 봄
-            double side = cam.length > 4 ? cam[4] : 125; // 2027-01-02 다섯째 = 보는 쪽에서 왼쪽 뒤 각도 (프라이멀 키메라 — 등 뒤에서)
+            double side = cam.length > 4 ? cam[4] : 125; // 2027-01-02 다섯째 = 보는 쪽에서 왼쪽 뒤 각도 (등 뒤에서 볼 때)
             say(p, String.format(java.util.Locale.ROOT, "cam film %.0f %.2f %.2f %.2f 2.5 %.2f", side, cam[0], cam[1], cam[2], cam[3]));
             mmorpg.fabric.vfx.PBridge.filmCam(p, (int) side, cam[0], cam[1], cam[2], 2.5, cam[3]);
         }

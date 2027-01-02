@@ -1604,7 +1604,7 @@ public final class JobsTest {
                 if (k.total() <= 0) check(Jobs.areaKind(k) == null && !k.def().has("a"), k.id() + " no damage → no area");
             }
         }
-        check(singles == 4 && narrows == 22, "area kinds 4 single · 22 narrow (2027-01-02 폭스 플레어 · 썬더 윙 · 2026-11-15 크로스 팽 · 2026-12-27 홀리 스마이트 · 세라핌 차지): " + singles + " · " + narrows);
+        check(singles == 4 && narrows == 22, "area kinds 4 single · 22 narrow (2027-01-02 폭스 플레어 · 썬더버드 윙 · 2026-11-15 크로스 팽 · 2026-12-27 홀리 스마이트 · 세라핌 차지): " + singles + " · " + narrows);
         String bolts = Jobs.scaleNote(mg.skill(0));
         check(bolts != null && bolts.contains("단일 +15%"), "별빛 마탄 note " + bolts);
         String claw = Jobs.scaleNote(la.skill(4));

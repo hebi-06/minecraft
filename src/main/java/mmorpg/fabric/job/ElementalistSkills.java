@@ -267,8 +267,8 @@ final class ElementalistSkills {
         WaterArt.splash(level, c, 3.0, 0.55, null);
         SkillFx.play(level, "item.trident.riptide_1", c, 0.8, 1.0);
         SkillFx.play(level, "block.bubble_column.whirlpool_inside", c, 0.9, 1.4);
-        // 고리 가운데 반지름 ≈ 크기 · 바깥 ≈ 크기 × 1.31칸 (3 이면 3.9칸) — 가까운 곳에 쓰면 내 몸 · 1인칭 눈을 지나지 않게 작게
-        double coil = Math.max(1.05, Math.min(3.0, (V.hdist(c, sp.position()) - 1.0) / 1.31));
+        // 고리 가운데 반지름 ≈ 크기 · 바깥 ≈ 크기 × 1.31칸 (3 이면 3.9칸) — 가까운 곳에 쓰면 내 몸 · 1인칭 눈앞 (2.2칸) 을 지나지 않게 작게
+        double coil = Math.max(1.05, Math.min(3.0, (V.hdist(c, sp.position()) - 2.2) / 1.31));
         RuneMob m = SpiritLine.call(sp, "spirit_leviathan", SpiritFx.WATER, V.up(c, -1.6), f, coil, slamAt + 60);
         if (m != null) {
             m.hold("coil");
@@ -536,12 +536,15 @@ final class ElementalistSkills {
         Vec3 r = V.rightOf(f);
         // 바로 앞을 겨눠도 커다란 몸은 5.5칸 앞에 (1인칭 눈을 덮지 않게), 맞는 자리는 겨눈 곳
         Vec3 mid = SpiritistSkills.clear(sp, c, 5.5);
-        // 하늘 자리: 적들 너머 · 머리 위로 (처음에는 너머 땅에 섰더니 모인 적에 가려 1인칭에서 꼬리만 보였음 — 영상 CI 53313908756). 나를 비스듬히 마주 봄
+        // 불구름 자리: 멀리 쓰면 적들 너머 머리 위로, 가까이 (9칸 안) 쓰면 내 왼쪽 앞 10칸에 낮게 (너머에서는 모인 적의 머리 · 이름표에 가려 1인칭에서 꼬리만 보였음 — 영상 CI 53313908756 ·
+        // 53317743716). 나와 적 사이를 마주 봄
         Vec3 dir = V.unit(V.add(V.scale(f, -1), r, 0.22));
         double far = Math.max(1.5, Math.min(3.6, Kit.rayDist(level, V.up(mid, 2.4), f, 6.0) - 2.2));
         double roof = Kit.rayDist(level, V.up(mid, 1.0), V.UP, 24) + 1.0; // 천장까지
-        double high = Math.max(0.6, Math.min(2.7, roof - 6.6));
-        Vec3 seat = V.up(new Vec3(mid.x + f.x * far - r.x * 0.9, mid.y, mid.z + f.z * far - r.z * 0.9), high);
+        boolean close = V.hdist(c, sp.position()) < 9;
+        double high = Math.max(0.6, Math.min(close ? 1.1 : 2.7, roof - 6.6));
+        Vec3 seat = V.up(close ? SpiritistSkills.beside(sp, c, 10, 34) : new Vec3(mid.x + f.x * far - r.x * 0.9, mid.y, mid.z + f.z * far - r.z * 0.9), high);
+        Vec3 look = SpiritistSkills.between(sp, c, seat);
         double drop = Math.max(5, Math.min(14, roof - 2));
         // 하늘의 문: 위에 누운 불 고리 둘 · 땅의 소환진 · 빨려 오르는 불티
         Vec3 sky = V.up(mid, drop - 1);
@@ -610,19 +613,20 @@ final class ElementalistSkills {
             PhantomFx.burst(level, L, V.up(mid, 1.2), 2.0, null);
             SkillFx.play(level, "item.trident.riptide_2", mid, 0.8, 1.0);
             if (fox[0] == null || !fox[0].alive()) return;
+            fox[0].face(look);
             fox[0].moveTo(seat, 6, 1.2, RuneMob.OUT, false);
         });
         RuneKit.later(seatAt + 3, () -> {
             if (fox[0] == null || !fox[0].alive() || !RuneKit.sameLife(sp, life)) return;
             fox[0].anim("howl");
-            Vec3 back = V.add(V.up(seat, 1.15 * scale), dir, -0.6 * scale);
-            PhantomFx.ringFacing(level, L, back, 1.75 * scale, dir, 7, crashAt - 19 - seatAt - 10, null, 0.9);
+            Vec3 back = V.add(V.up(seat, 1.15 * scale), look, -0.6 * scale);
+            PhantomFx.ringFacing(level, L, back, 1.7 * scale, look, 7, crashAt - 19 - seatAt - 10, null, 0.9);
             SkillFx.play(level, "entity.ender_dragon.growl", seat, 1.5, 1.0);
             SkillFx.play(level, "entity.fox.screech", seat, 0.45, 1.8);
             SkillFx.play(level, "entity.warden.roar", seat, 1.6, 0.9);
         });
         RuneKit.later(seatAt + 6, () -> {
-            if (RuneKit.sameLife(sp, life)) PhantomFx.ringFacing(level, L, V.add(V.up(seat, 1.2 * scale), dir, 0.9 * scale), 2.2, dir, 5, 2, null, 0.9);
+            if (RuneKit.sameLife(sp, life)) PhantomFx.ringFacing(level, L, V.add(V.up(seat, 1.2 * scale), look, 0.9 * scale), 2.2, look, 5, 2, null, 0.9);
         });
         for (int q = seatAt + 5; q < crashAt - 19; q += 3) {
             int qq = q;
@@ -648,7 +652,7 @@ final class ElementalistSkills {
                 List<LivingEntity> prey = Kit.around(sp, c, fr, 5);
                 for (int q = 0; q < 9; q++) {
                     double a = Math.toRadians(-80 + 20.0 * q);
-                    Vec3 side = V.rightOf(dir);
+                    Vec3 side = V.rightOf(look);
                     Vec3 tip = V.add(V.up(seat, (0.7 + Math.cos(a) * 1.45) * scale), side, Math.sin(a) * 1.5 * scale);
                     Vec3 to = q < prey.size() && q < 4 ? prey.get(q).position() : SpiritFx.around(level, mid, fr * (0.25 + 0.7 * Kit.rand()), (q * 40 + n * 23) % 360 + Kit.rand() * 20);
                     Vec3 apex = V.up(V.lerp(tip, to, 0.5), 5.0 + Kit.rand() * 1.5);
@@ -684,6 +688,7 @@ final class ElementalistSkills {
             SkillFx.play(level, "item.trident.riptide_3", seat, 0.6, 1.2);
             if (fox[0] == null || !fox[0].alive()) return;
             fox[0].hold("curl");
+            fox[0].face(dir);
             fox[0].moveTo(V.up(mid, drop + 1), 8, 0, RuneMob.OUT, false);
         });
         for (int q = leapAt + 1; q < crashAt; q++) {

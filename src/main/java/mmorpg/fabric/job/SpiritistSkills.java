@@ -60,6 +60,27 @@ final class SpiritistSkills {
         return SpiritFx.ground(sp.level(), V.add(new Vec3(sp.getX(), c.y, sp.getZ()), f, Math.min(min, room)));
     }
 
+    /**
+     * 커다란 정령이 1인칭에 보일 자리: c 가 min 칸보다 가까우면 보는 쪽에서 왼쪽 deg 도 · min 칸 떨어진 땅 (왼쪽이 막혔으면 오른쪽, 둘 다 막혔으면 앞 — clear). 바로 앞에 모인 적 너머에 서면
+     * 적의 머리 · 이름표에 가려 안 보였음 (영상 CI 53317743716)
+     */
+    static Vec3 beside(ServerPlayer sp, Vec3 c, double min, double deg) {
+        if (V.hdist(c, sp.position()) >= min) return c;
+        Vec3 f = Kit.facingOf(sp);
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 d = V.turnY(f, side * deg);
+            if (Kit.rayDist(sp.level(), V.up(sp.position(), 1.8), d, min + 1.6) < min + 1.5) continue;
+            return SpiritFx.ground(sp.level(), V.add(new Vec3(sp.getX(), c.y, sp.getZ()), d, min));
+        }
+        return clear(sp, c, min);
+    }
+
+    /** at 에서 나와 겨눈 곳 c 의 사이를 봄 (얼굴이 내 1인칭에 보이며 적을 향하게) */
+    static Vec3 between(ServerPlayer sp, Vec3 c, Vec3 at) {
+        Vec3 d = V.flat(V.sub(V.lerp(sp.position(), c, 0.55), at));
+        return V.len(d) < 0.4 ? V.scale(Kit.facingOf(sp), -1) : V.unit(d);
+    }
+
     // ------------------------------------------------------------ 폭스 플레어 (불)
 
     /**
@@ -267,12 +288,12 @@ final class SpiritistSkills {
         int bolts = Math.max(1, (int) k.num("bolts", 6));
         int diveAt = Math.max(first + gap * (bolts - 1) + 10, (int) k.num("diveAt", 72));
         double scale = 2.5;
-        double lift = 3.9;
+        double lift = 3.9 - 1.3 * Math.max(0, Math.min(1, (9 - V.hdist(c, sp.position())) / 5)); // 가까이 쓰면 더 낮게 (1인칭 시야 안)
         Vec3 f0 = Kit.facingOf(sp);
         long t0 = Tasks.now();
         double a0 = Kit.rand() * Math.PI * 2;
-        Vec3 eye = clear(sp, V.add(c, f0, 1.6), 5.8);
-        Vec3 hit = clear(sp, c, 5.5);
+        Vec3 eye = clear(sp, V.add(c, f0, 1.6), 7.2);
+        Vec3 hit = beside(sp, c, 6.4, 28);
         java.util.function.Function<Double, Vec3> orbit = q -> {
             double a = a0 + q * 0.11;
             return V.up(V.add(eye, new Vec3(Math.cos(a), 0, Math.sin(a)), 4.2), lift + Math.sin(q * 0.16) * 0.5); // 넓고 낮게 — 1인칭 하늘에도 보이게
@@ -322,7 +343,7 @@ final class SpiritistSkills {
         // 높이 솟구쳤다가 날개를 접고 이쪽을 보며 내리꽂혀 두 날개로 땅을 내리침 (dive 7틱 · slam 은 튼 뒤 4틱에 닿음). 나와 같은 쪽을 보고 내려앉으면 1인칭에서 배만 보였음 (영상 CI 53313908756)
         RuneKit.later(diveAt - 14, () -> {
             if (m == null || !m.alive() || !RuneKit.sameLife(sp, life)) return;
-            m.face(V.turnY(V.scale(f0, -1), 16));
+            m.face(between(sp, c, hit));
             m.moveTo(V.up(hit, 9.5), 8, 0, RuneMob.OUT, false);
             m.anim("cry");
             SkillFx.play(level, "entity.parrot.fly", c, 0.4, 1.4);
