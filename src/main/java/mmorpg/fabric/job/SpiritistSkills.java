@@ -50,6 +50,16 @@ final class SpiritistSkills {
         return RuneKit.groundAim(sp, range);
     }
 
+    /** 커다란 정령이 설 자리: c 가 min 칸보다 가까우면 보는 쪽 min 칸 앞의 땅 (벽이 있으면 그 앞까지) — 1인칭 눈앞을 몸이 덮지 않게 */
+    static Vec3 clear(ServerPlayer sp, Vec3 c, double min) {
+        double d = V.hdist(c, sp.position());
+        if (d >= min) return c;
+        Vec3 f = Kit.facingOf(sp);
+        double room = Kit.rayDist(sp.level(), V.up(sp.position(), 1.2), f, min + 0.8) - 0.8;
+        if (room <= d) return c;
+        return SpiritFx.ground(sp.level(), V.add(new Vec3(sp.getX(), c.y, sp.getZ()), f, Math.min(min, room)));
+    }
+
     // ------------------------------------------------------------ 폭스 플레어 (불)
 
     /**
@@ -160,13 +170,17 @@ final class SpiritistSkills {
         double width = k.num("width", 3.4);
         double scale = 1.35;
         Vec3 o = sp.position();
-        RuneMob m = SpiritLine.call(sp, "spirit_serpent", SpiritFx.WATER, V.up(o, 0.2), Kit.facingOf(sp), scale, surgeAt + ticks + 60);
+        // 똬리는 발목 높이에 (허리 높이에서는 도는 머리가 1인칭 눈앞을 지나며 화면을 덮었음 — 영상 CI 53313908756)
+        double low = -0.3;
+        RuneMob m = SpiritLine.call(sp, "spirit_serpent", SpiritFx.WATER, V.up(o, low), Kit.facingOf(sp), scale, surgeAt + ticks + 60);
         if (m != null) {
             m.hold("coil");
-            m.follow(() -> V.up(sp.position(), 0.35), null, 1.0, surgeAt + 2);
+            m.follow(() -> V.up(sp.position(), low), null, 1.0, surgeAt + 2);
         }
-        // 태우고 헤엄쳐 나감: 머리 (뿌리 앞 5칸 × 크기) 가 내 앞 2.3칸 — 몸은 내 발밑을 지나 뒤로. 몹의 자리는 클라이언트가 3틱 늦게 따라가므로 3틱 먼저 새 물뱀을 내보냄
-        double head = 5.0 * scale - 2.3;
+        // 태우고 헤엄쳐 나감 (동작 ride — 여덟째 마디 = 뿌리 앞 3.5칸 × 크기 · 등 높이 0.56칸 × 크기에 내가 섬, 머리는 내 앞 2 ~ 3칸 시선 아래). 몹의 자리는 클라이언트가 3틱 늦게
+        // 따라가므로 3틱 먼저 새 물뱀을 물속에서 떠오르게 함
+        double seat = 3.5 * scale;
+        double spine = 0.56 * scale;
         RuneMob[] ride = {null};
         Vec3[] way = new Vec3[2]; // 태울 때 정하는 쪽 · 끝 자리
         RuneKit.later(Math.max(1, surgeAt - 3), () -> {
@@ -176,14 +190,14 @@ final class SpiritistSkills {
             double L = Math.max(1.0, RuneKit.dashDistance(sp, f, len, 0.3, 1.5));
             way[0] = f;
             way[1] = V.add(c, f, L);
-            JobMove.run(sp, JobMove.hop(3, 3 + ticks, JobMove.landAhead(sp, L, c.y), JobMove.hopPeak(sp, c, way[1], k.num("rideHeight", 1.0))));
-            RuneMob d = RuneMob.spawn("rpg:spirit_serpent", level, V.up(V.add(c, f, -head), 0.1), f, ticks + 80, scale, true);
+            JobMove.run(sp, JobMove.hop(3, 3 + ticks, JobMove.landAhead(sp, L, c.y), JobMove.hopPeak(sp, c, way[1], k.num("rideHeight", 1.5))));
+            RuneMob d = RuneMob.spawn("rpg:spirit_serpent", level, V.up(V.add(c, f, -seat), -spine - 1.6), f, ticks + 80, scale, true);
             ride[0] = d;
             if (d == null) return;
-            d.hold("swim");
+            d.hold("ride");
             d.follow(() -> {
                 Vec3 p = JobMove.predict(sp, 3);
-                return V.up(V.add(p == null ? sp.position() : p, f, -head), -0.15);
+                return V.up(V.add(p == null ? sp.position() : p, f, -seat), -spine);
             }, () -> f, 1.0, ticks + 3);
         });
         RuneKit.later(surgeAt, () -> {
@@ -257,9 +271,11 @@ final class SpiritistSkills {
         Vec3 f0 = Kit.facingOf(sp);
         long t0 = Tasks.now();
         double a0 = Kit.rand() * Math.PI * 2;
+        Vec3 eye = clear(sp, V.add(c, f0, 1.6), 5.8);
+        Vec3 hit = clear(sp, c, 5.5);
         java.util.function.Function<Double, Vec3> orbit = q -> {
             double a = a0 + q * 0.11;
-            return V.up(V.add(V.add(c, f0, 1.6), new Vec3(Math.cos(a), 0, Math.sin(a)), 4.2), lift + Math.sin(q * 0.16) * 0.5); // 넓고 낮게 — 1인칭 하늘에도 보이게
+            return V.up(V.add(eye, new Vec3(Math.cos(a), 0, Math.sin(a)), 4.2), lift + Math.sin(q * 0.16) * 0.5); // 넓고 낮게 — 1인칭 하늘에도 보이게
         };
         Vec3 start = orbit.apply(0.0);
         RuneMob m = SpiritLine.call(sp, "spirit_bird", SpiritFx.THUNDER, start, V.rightOf(V.unit(V.flat(V.sub(c, start)))), scale, diveAt + 60);
@@ -303,11 +319,11 @@ final class SpiritistSkills {
                 if (n % 2 == 0) SkillFx.play(level, "entity.phantom.flap", c, 0.7, 1.0);
             });
         }
-        // 높이 솟구쳤다가 날개를 접고 내리꽂힘 (dive 7틱)
+        // 높이 솟구쳤다가 날개를 접고 이쪽을 보며 내리꽂혀 두 날개로 땅을 내리침 (dive 7틱 · slam 은 튼 뒤 4틱에 닿음). 나와 같은 쪽을 보고 내려앉으면 1인칭에서 배만 보였음 (영상 CI 53313908756)
         RuneKit.later(diveAt - 14, () -> {
             if (m == null || !m.alive() || !RuneKit.sameLife(sp, life)) return;
-            m.face(V.sub(c, sp.position()));
-            m.moveTo(V.up(c, 9.5), 8, 0, RuneMob.OUT, false);
+            m.face(V.turnY(V.scale(f0, -1), 16));
+            m.moveTo(V.up(hit, 9.5), 8, 0, RuneMob.OUT, false);
             m.anim("cry");
             SkillFx.play(level, "entity.parrot.fly", c, 0.4, 1.4);
             SkillFx.play(level, "entity.phantom.bite", c, 0.5, 1.2);
@@ -315,8 +331,11 @@ final class SpiritistSkills {
         RuneKit.later(diveAt - 6, () -> {
             if (m == null || !m.alive() || !RuneKit.sameLife(sp, life)) return;
             m.hold("dive");
-            m.moveTo(V.up(c, 0.5), 6, 0, RuneMob.IN, false);
+            m.moveTo(V.up(hit, 0.5), 5, 0, RuneMob.IN, false);
             SkillFx.play(level, "entity.phantom.swoop", c, 1.0, 1.3);
+        });
+        RuneKit.later(diveAt - 3, () -> {
+            if (m != null && m.alive() && RuneKit.sameLife(sp, life)) m.anim("slam");
         });
         RuneKit.later(diveAt - 3, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
@@ -331,7 +350,7 @@ final class SpiritistSkills {
                 JobKit.strike(sp, e, tj, P, k.num("dive", 4.2), true, false, life, 0, x -> SpiritFx.hit(sp, e, tj, SpiritFx.THUNDER, 1.7));
             }
         });
-        RuneKit.later(diveAt + 7, () -> SpiritLine.stay(sp, SpiritFx.THUNDER, "spirit_bird", m, life));
+        RuneKit.later(diveAt + 9, () -> SpiritLine.stay(sp, SpiritFx.THUNDER, "spirit_bird", m, life));
         return true;
     }
 
@@ -481,9 +500,10 @@ final class SpiritistSkills {
         double scale = 3.8;
         Vec3 f = Kit.facingOf(sp);
         // 곰은 조준한 곳 너머 비스듬히 서서 이쪽을 봄 — 앞발 (뿌리 앞 0.75칸 × 크기) 이 조준한 곳에 떨어지게
-        Vec3 dir = V.turnY(V.scale(f, -1), -20);
+        double close = Math.max(0, Math.min(3.4, 5.8 - V.hdist(c, sp.position())));
+        Vec3 dir = V.turnY(V.scale(f, -1), -20 - close * 5); // 가까이 쓰면 더 왼쪽에 (1인칭에서 얼굴이 모인 적 옆으로 보이게)
         // 숙인 머리가 앞발보다 3.2칸쯤 더 나옴 → 바로 앞에 쓰면 그만큼 물러서서 (1인칭 눈앞을 머리가 덮지 않게)
-        Vec3 root = V.add(c, dir, -0.75 * scale - Math.max(0, Math.min(3.4, 5.8 - V.hdist(c, sp.position()))));
+        Vec3 root = V.add(c, dir, -0.75 * scale - close);
         Vec3 g = new Vec3(root.x, c.y, root.z);
         PhantomFx.ring(level, PhantomFx.BEAR, c, R, 8, slamAt - 10);
         for (int i = 0; i < 5; i++) PhantomFx.rift(level, PhantomFx.BEAR, c, V.turnY(f, i * 72 + 20), er, 14, 1.8);

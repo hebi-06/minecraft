@@ -659,9 +659,38 @@ def serpent_anims(K):
     # 헤엄쳐 지나감 (되풀이 0.5초): 물결치며 곧게
     K.anim("swim", 0.5, {**{s: {"r": [(t, [9 * math.sin(2 * math.pi * (t / 0.5) - 0.62 * i), 13 * math.sin(2 * math.pi * (t / 0.5) - 0.62 * i + 1.2), 0], "lin") for t in [j * 0.05 for j in range(11)]]}
                             for i, s in enumerate(segs)}, "jaw": {"r": [(0, [14, 0, 0]), (0.5, [14, 0, 0])]}}, loop=True)
+    K.anim("ride", 0.5, ride_keys(segs), loop=True)
     K.anim("summon", 0.35, {"root": {**popin(0.35, 8)}})
     K.anim("vanish", 0.45, {"root": popout(0.45, 12)})
     return K
+
+
+RIDE = 8  # 사람이 서는 마디 (뿌리에서 RIDE × SEGL 칸 앞)
+
+
+def ride_keys(segs):
+    """사람을 태우고 헤엄침 (되풀이 0.5초 — 타이드 라이드): 선 자리 (RIDE 마디) 는 제자리 · 제 쪽으로 두고 꼬리만 물결치며, 목을 조금 들어 머리가 앞을 봄 (1인칭에서 머리가 시선 아래에 보임)"""
+    out = {n: {"r": []} for n in segs}
+    out["s0"]["p"] = []
+    out["head"] = {"r": []}
+    for q in range(11):
+        t = q * 0.05
+        w = 2 * math.pi * t / 0.5
+        yaw = [0.0] + [(4 + 2.6 * (RIDE - i)) * math.sin(w + 0.8 * i) for i in range(1, RIDE)]
+        yaw[0] = -sum(yaw)
+        a = jx = jz = 0.0
+        for v in yaw:  # 마디 i 의 쪽 = 앞 마디들의 합 → RIDE 마디가 (0, -RIDE × SEGL) 에 오게 뿌리를 옮김
+            a += math.radians(v)
+            jx -= SEGL * math.sin(a)
+            jz -= SEGL * math.cos(a)
+        for i, v in enumerate(yaw):
+            out[segs[i]]["r"].append((t, [0, v, 0], "lin"))
+        out["s0"]["p"].append((t, [-jx, 0, -RIDE * SEGL - jz], "lin"))
+        sway = 3 * math.sin(w)
+        for i, pitch in zip(range(RIDE, SEG), (-2, -12, -8, 8)):
+            out[segs[i]]["r"].append((t, [pitch + 1.5 * math.sin(w + i), sway * 0.5, 0], "lin"))
+        out["head"]["r"].append((t, [10, -sway, 0], "lin"))
+    return {**out, "jaw": {"r": [(0, [12, 0, 0]), (0.5, [12, 0, 0])]}}
 
 
 def bird_anims(K):
@@ -776,7 +805,7 @@ MOBS = {
     "spirit_bear": _m(lambda: bear(), bear_anims, move=0.3, box=[1.3, 1.6]),
 }
 FOXP = ((["idle"], 0.0), (["idle", "run"], 0.0), (["idle", "bite"], 0.15), (["idle", "whip"], 0.24), (["idle", "claw_r"], 0.05), (["idle", "claw_r"], 0.1), (["idle", "flip"], 0.2), (["idle", "flip"], 0.3), (["idle", "flip"], 0.35), (["idle", "pounce"], 0.14), (["idle", "pounce"], 0.25))
-SERP = ((["idle"], 0.0), (["coil"], 0.0), (["strike"], 0.4), (["strike"], 0.55), (["swim"], 0.1), (["smash"], 0.0), (["smash"], 0.35))
+SERP = ((["idle"], 0.0), (["coil"], 0.0), (["strike"], 0.4), (["strike"], 0.55), (["swim"], 0.1), (["ride"], 0.0), (["ride"], 0.15), (["smash"], 0.0), (["smash"], 0.35))
 BIRP = ((["idle"], 0.0), (["idle", "fly"], 0.0), (["idle", "fly"], 0.25), (["idle", "glide"], 0.2), (["idle", "dive"], 0.3), (["idle", "cry"], 0.2), (["idle", "drill"], 0.05), (["idle", "wingslash"], 0.2), (["idle", "slam"], 0.12), (["idle", "slam"], 0.22))
 STAP = ((["idle"], 0.0), (["idle", "gallop"], 0.0), (["idle", "gore"], 0.2), (["idle", "gore"], 0.3), (["idle", "box"], 0.0), (["idle", "box"], 0.1), (["idle", "stomp"], 0.14), (["idle", "stomp"], 0.25))
 POSES = {

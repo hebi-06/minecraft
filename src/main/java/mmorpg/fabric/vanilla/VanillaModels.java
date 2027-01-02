@@ -250,6 +250,17 @@ public final class VanillaModels {
         for (ServerGamePacketListenerImpl c : new ArrayList<>(m.getWatchingPlayers())) c.send(mount);
     }
 
+    /** 내 화면용 사본이 지금 있어야 할 자리 (서버가 틱마다 — {@link #selfAt}) */
+    private static final Map<Entity, net.minecraft.world.phys.Vec3> SELF_AT = new WeakHashMap<>();
+
+    /**
+     * 2027-01-02 내 화면용 사본 ({@link #selfView}) 을 at 에 그림: 몸은 클라이언트의 자리 보간 (3틱) 만큼 앞당겨 놓으므로 돌진하면 내 카메라보다 두세 칸 앞서 표시 픽셀을 버리는 거리 (3.2칸)
+     * 밖에 조각이 보였음 (볼트 다이브 영상 CI 53313908756). 보간된 자리를 서버도 똑같이 셈해 그 차이만큼 사본을 되돌려 늘 내 몸 자리에 둠
+     */
+    public static void selfAt(Entity mob, net.minecraft.world.phys.Vec3 at) {
+        if (mob != null && at != null) SELF_AT.put(mob, at);
+    }
+
     /** 내 화면용 (표시한) 사본을 만들 종류 — 사람이 변신하는 몸 */
     private static final java.util.Set<String> SELF_TYPES = java.util.Set.of("rpg:spirit_fox3", "rpg:spirit_leviathan", "rpg:spirit_thunderbird", "rpg:spirit_elk", "rpg:spirit_bear");
 
@@ -303,6 +314,10 @@ public final class VanillaModels {
         boolean attached;
         /** 2027-01-02 이 사람의 화면에만 (표시한 그림 — {@link #selfView}), 아니면 null */
         private final java.util.UUID self;
+        /** 내 화면용: 클라이언트가 보간한 몸 자리 (LivingEntity 의 3걸음 보간과 같은 셈) · 마지막으로 보낸 자리 · 남은 걸음 */
+        private net.minecraft.world.phys.Vec3 sim;
+        private net.minecraft.world.phys.Vec3 sent;
+        private int steps;
 
         MobModel(BedrockMob mob, Look look) {
             this(mob, look, null);
@@ -430,6 +445,7 @@ public final class VanillaModels {
             if (getWatchingPlayers().isEmpty()) return;
             age++;
             resizeHit();
+            if (self != null) follow();
             int rate = rate();
             if (rate != every) {
                 every = rate;
@@ -438,6 +454,27 @@ public final class VanillaModels {
             }
             if (age % every != 0 && age > 1) return;
             pose();
+        }
+
+        /** 내 화면용: 클라이언트의 자리 보간을 따라 셈 */
+        private void follow() {
+            net.minecraft.world.phys.Vec3 t = mob.position();
+            if (sim == null || sim.distanceToSqr(t) > 64 * 64) {
+                sim = t;
+                steps = 0;
+            } else if (!t.equals(sent)) steps = 3;
+            sent = t;
+            if (steps > 0) {
+                sim = sim.add(t.subtract(sim).scale(1.0 / steps));
+                steps--;
+            }
+        }
+
+        /** 내 화면용 사본을 제자리로 되돌리는 몫 (칸) */
+        private net.minecraft.world.phys.Vec3 shift() {
+            net.minecraft.world.phys.Vec3 at = self == null || sim == null ? null : SELF_AT.get(mob);
+            net.minecraft.world.phys.Vec3 d = at == null ? net.minecraft.world.phys.Vec3.ZERO : at.subtract(sim);
+            return d.lengthSqr() > 12 * 12 ? net.minecraft.world.phys.Vec3.ZERO : d;
         }
 
         /** 가장 가까운 모드 없는 클라이언트까지 — 가까우면 2틱, 멀면 4 · 8틱마다 */
@@ -502,7 +539,8 @@ public final class VanillaModels {
             boolean hidden = mob.isInvisible();
 
             float scale = mob.getScale();
-            Matrix4f root = new Matrix4f().translation(0, (float) -VanillaEntities.riderHeight(mob), 0)
+            net.minecraft.world.phys.Vec3 off = shift();
+            Matrix4f root = new Matrix4f().translation((float) off.x, (float) (off.y - VanillaEntities.riderHeight(mob)), (float) off.z)
                     .scale(scale)
                     .rotateY((float) Math.toRadians(180F - mob.yBodyRot));
             if (mob.deathTime > 0 && !L.ownDeath) {

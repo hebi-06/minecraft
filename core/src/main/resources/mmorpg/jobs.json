@@ -398,9 +398,9 @@
           {"id": "elementalist_stampede", "name": "글레이셜 스탬피드", "elem": "ice", "cd": 32.5, "total": 16.8, "budget": "stance", "herd": 4, "herds": 3, "horn": 4.8, "first": 8, "gap": 10,
            "runTicks": 8, "hornAt": 40, "length": 16, "width": 5, "freeze": 10, "t": 41, "w": 9, "u": ["stun05"],
            "desc": "고위 얼음 정령 큰뿔사슴 떼가 등 뒤에서 나타나 앞 16칸 (폭 5칸) 을 세 번 휩쓸고 (4 × 3 · 둔화) → 우두머리 사슴이 뿔로 들이받아 얼림 (4.8 · 0.5초 빙결). 롤: 헤카림 R"},
-          {"id": "elementalist_ult", "name": "나인테일 인페르노", "elem": "fire", "cd": 65, "total": 56, "land": 12, "foxfire": 3.2, "volleys": 5, "crash": 28, "landAt": 24, "first": 40,
-           "gap": 10, "crashAt": 96, "range": 14, "landRadius": 7, "fireRadius": 7, "radius": 8, "stun": 10, "t": 96, "w": 24, "zone": true, "u": ["stun05"],
-           "desc": "하늘이 열리고 화염의 최고위 정령 구미호가 조준한 곳 (14칸) 에 내려앉음 (12 · 둘레 7칸) → 아홉 꼬리에서 여우불이 비처럼 쏟아지고 (3.2 × 5 · 둘레 7칸) → 하늘로 뛰어올라 불덩이가 되어 내리꽂힘 (28 · 둘레 8칸 · 0.5초 기절). 롤: 애니 R"}
+          {"id": "elementalist_ult", "name": "나인테일 인페르노", "elem": "fire", "cd": 65, "total": 56, "land": 12, "foxfire": 3.2, "volleys": 5, "crash": 28, "landAt": 24, "first": 50,
+           "gap": 10, "crashAt": 104, "range": 14, "landRadius": 7, "fireRadius": 7, "radius": 8, "stun": 10, "t": 104, "w": 24, "zone": true, "u": ["stun05"],
+           "desc": "하늘이 열리고 화염의 최고위 정령 구미호가 불덩이로 떨어져 조준한 곳 (14칸) 을 덮침 (12 · 둘레 7칸) → 불구름 위로 뛰어올라 아홉 꼬리에서 여우불을 비처럼 퍼붓고 (3.2 × 5 · 둘레 7칸) → 더 높이 솟구쳐 다시 내리꽂힘 (28 · 둘레 8칸 · 0.5초 기절). 롤: 애니 R"}
         ]
       },
       "spiritbrawler": {

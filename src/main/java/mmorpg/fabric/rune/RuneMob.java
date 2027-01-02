@@ -112,6 +112,11 @@ public final class RuneMob {
         mmorpg.fabric.vanilla.VanillaModels.selfView(x, viewer);
     }
 
+    /** 내 화면용 사본 ({@link #selfView}) 이 지금 있어야 할 자리 (틱마다 — vanilla.VanillaModels.selfAt) */
+    public void selfAt(Vec3 at) {
+        mmorpg.fabric.vanilla.VanillaModels.selfAt(x, at);
+    }
+
     public boolean alive() {
         return !x.isRemoved() && !leaving;
     }

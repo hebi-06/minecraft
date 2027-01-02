@@ -163,6 +163,7 @@
   "strike": 0.8,
   "smash": 0.7,
   "swim": 0.5,
+  "ride": 0.5,
   "summon": 0.35,
   "vanish": 0.45
  }

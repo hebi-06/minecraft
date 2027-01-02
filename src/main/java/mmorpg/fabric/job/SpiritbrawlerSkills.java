@@ -72,6 +72,16 @@ final class SpiritbrawlerSkills {
         for (int i = -1; i <= 1; i++) PhantomFx.slash(level, L, V.add(V.add(c, apart, i * 0.42), f, -0.55), f, sweep, r * (i == 0 ? 1.0 : 0.86));
     }
 
+    /** 적의 앞면에 남는 발톱 자국 셋 (보는 쪽 f 에 세운 짧은 초승달 — side 쪽 위에서 반대쪽 아래로 · 1인칭에서 또렷하게) */
+    private static void scratch(ServerLevel level, PhantomFx.Lib L, LivingEntity e, Vec3 f, int side) {
+        Vec3 right = V.rightOf(f);
+        Vec3 sweep = V.unit(V.add(V.scale(right, -side), V.UP, -0.9));
+        Vec3 bulge = V.unit(V.add(V.scale(right, -side * 0.9), V.UP, 1));
+        Vec3 c = V.add(Kit.bodyPoint(e), f, -0.55 - Kit.bodyPad(e));
+        double r = 1.15;
+        for (int i = -1; i <= 1; i++) PhantomFx.slash(level, L, V.add(c, bulge, -r * 0.85 + i * 0.4), bulge, sweep, r);
+    }
+
     /** 얼음 발굽 하나가 from 에서 dir 로 len 칸 내질러짐: 서리 알갱이 꼬리 · 끝에 얼음 조각 (who = 보는 사람 — 내 1인칭은 커다란 발굽이 따로) */
     private static void hoofFx(ServerLevel level, Vec3 from, Vec3 dir, double len, java.util.function.Predicate<ServerPlayer> who) {
         Vec3 to = V.add(from, dir, len);
@@ -182,6 +192,17 @@ final class SpiritbrawlerSkills {
                 });
             }
         });
+        for (int i = 0; i < 2; i++) {
+            int side = i == 0 ? 1 : -1;
+            RuneKit.later(jabAt + 1 + i * 4, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                LivingEntity front = null;
+                for (LivingEntity e : RuneKit.coneAround(sp, sp.position(), Kit.facingOf(sp), range, arc)) {
+                    if (front == null || V.hdist(e.position(), sp.position()) < V.hdist(front.position(), sp.position())) front = e;
+                }
+                if (front != null) scratch(level, PhantomFx.DRAGONL, front, Kit.facingOf(sp), side);
+            });
+        }
         // 웅크렸다가 (flip 은 튼 뒤 6틱에 꼬리가 눈앞을 쓸어 올림) 불기둥과 함께 뒤로 공중제비
         RuneKit.later(upperAt - 6, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
@@ -259,8 +280,9 @@ final class SpiritbrawlerSkills {
                 RuneArt.wheel(level, a, b, 0.7, Opt.empty());
                 Vec3 m = V.up(V.add(o, f, s1), 0.9);
                 Vec3 r = V.rightOf(f);
-                RuneArt.arc(level, V.add(m, r, 0.6), V.add(V.up(m, 0.5), r, 1.9), 0.22, Opt.of("flash", 1.0));
-                RuneArt.arc(level, V.add(m, r, -0.6), V.add(V.up(m, 0.5), r, -1.9), 0.22, Opt.of("flash", 1.0));
+                Opt others = Opt.of("flash", 1.0, "view", 1.0, "owner", (double) sp.getId()); // 내 1인칭에서는 얼굴을 스치며 화면을 덮음
+                RuneArt.arc(level, V.add(m, r, 0.6), V.add(V.up(m, 0.5), r, 1.9), 0.22, others);
+                RuneArt.arc(level, V.add(m, r, -0.6), V.add(V.up(m, 0.5), r, -1.9), 0.22, others);
             });
         }
         LivingEntity first = null;
@@ -336,24 +358,33 @@ final class SpiritbrawlerSkills {
         double qr = k.num("quakeRadius", 6.5);
         Vec3 o = sp.position();
         Vec3 land = DragoonSkills.aimSpot(sp, k.num("range", 9), k.num("fallback", 3), 6);
+        // 겨눈 적의 코앞이 아니라 두 칸 앞에 (커다란 배가 적을 덮고, 내 1인칭에 적이 보이게)
+        LivingEntity close = null;
+        for (LivingEntity e : Kit.around(sp, land, 2.2, 3)) if (close == null || V.hdist(e.position(), land) < V.hdist(close.position(), land)) close = e;
+        if (close != null) {
+            double len = V.hdist(o, close.position());
+            Vec3 back = len > 0.05 ? V.unit(V.flat(V.sub(o, close.position()))) : V.scale(Kit.facingOf(sp), -1);
+            land = SpiritFx.ground(level, V.up(V.add(close.position(), back, Math.min(len, 2.1 + Kit.bodyPad(close))), 0.5));
+        }
         SpiritLine.sync(sp, j, SpiritFx.ROCK, quakeAt + 6);
         SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.ROCK, quakeAt + 30);
         SpiritForm.fists(sp, u, "press");
         RuneKit.later(1, () -> SpiritForm.hold(sp, u, "leap"));
-        JobMove.run(sp, JobMove.hop(2, slamAt - 1, JobMove.at(land), JobMove.hopPeak(sp, o, land, k.num("leapHeight", 5))));
+        Vec3 spot = land;
+        JobMove.run(sp, JobMove.hop(2, slamAt - 1, JobMove.at(spot), JobMove.hopPeak(sp, o, spot, k.num("leapHeight", 5))));
         RuneKit.later(2, () -> {
             PhantomFx.dust(level, PhantomFx.BEAR, SpiritFx.ground(level, o), 3.0);
             PhantomFx.rocks(level, V.up(o, 0.2), 10, 4.5, 0.26);
             PhantomFx.crackS(level, PhantomFx.BEAR, SpiritFx.ground(level, o), 3.0);
             SkillFx.play(level, "item.mace.smash_ground", o, 0.8, 1.0);
         });
-        PhantomFx.ring(level, PhantomFx.BEAR, land, R, 6, slamAt - 8);
+        PhantomFx.ring(level, PhantomFx.BEAR, spot, R, 6, slamAt - 8);
         RuneKit.later(slamAt - 2, () -> SpiritForm.anim(sp, u, "flop"));
         RuneKit.later(slamAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 f = Kit.facingOf(sp);
             Vec3 c = SpiritFx.ground(level, sp.position());
-            Vec3 g = SpiritFx.ground(level, V.add(c, f, 1.1));
+            Vec3 g = SpiritFx.ground(level, V.add(c, f, 2.1));
             SpiritFx.boom(level, SpiritFx.ROCK, g, R * 0.9);
             PhantomFx.shock(level, PhantomFx.BEAR, c, R * 2.2, 1);
             EarthFx.boulders(level, g, f, 8, 1.0, R * 0.7, 0.3, 0.65, 3.6, SpiritFx.glow(SpiritFx.ROCK));

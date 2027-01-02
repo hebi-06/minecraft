@@ -32,13 +32,18 @@ import net.minecraft.world.phys.Vec3;
 final class SpiritForm {
     private SpiritForm() {}
 
-    /** 몸 하나: 보통 크기 · 거인 크기 · 거인이 내 뒤에 서는 칸 · 떠 있는 칸 · 내 1인칭에서 숨기는지 */
-    private record Body(double size, double giant, double back, double lift, boolean hidden) {}
+    /** 몸 하나: 보통 크기 · 거인 크기 · 거인이 내 뒤에 서는 칸 · 떠 있는 칸 · 내 1인칭에서 숨기는지 · 거인이 내 오른쪽에 서는 칸 · 몸을 돌린 도 (+ 오른쪽) */
+    private record Body(double size, double giant, double back, double lift, boolean hidden, double side, double turn) {
+        Body(double size, double giant, double back, double lift, boolean hidden) {
+            this(size, giant, back, lift, hidden, 0, 0);
+        }
+    }
 
     private static Body body(String el) {
         return switch (el) {
             case SpiritFx.THUNDER -> new Body(1.25, 2.3, 0, 0.35, true);
-            case SpiritFx.WATER -> new Body(0.8, 1.6, 3.0, 0, false);
+            // 거대한 레비아탄: 내 오른쪽에서 솟아 비스듬히 왼쪽 앞으로 덮침 (1인칭에 옆모습 · 아치가 다 들어옴 — 머리는 내 앞 약 4칸)
+            case SpiritFx.WATER -> new Body(0.8, 1.6, 0.4, 0, false, 4.5, -46);
             case SpiritFx.ICE -> new Body(1.15, 2.4, 0, 0, true);
             case SpiritFx.ROCK -> new Body(1.2, 2.6, 1.0, 0, true);
             default -> new Body(1.35, 2.6, 0, 0, true);
@@ -87,8 +92,16 @@ final class SpiritForm {
             return b.size() + (b.giant() - b.size()) * k;
         }
 
-        double back() {
-            return giant ? body(el).back() : 0;
+        /** 발 자리 p · 보는 쪽 dir 일 때 몸을 세울 자리 */
+        Vec3 spot(Vec3 p, Vec3 dir) {
+            Body b = body(el);
+            return V.up(giant ? V.add(V.add(p, dir, -b.back()), V.rightOf(dir), b.side()) : p, b.lift());
+        }
+
+        /** 몸이 보는 쪽 */
+        Vec3 heading(Vec3 dir) {
+            double t = giant ? body(el).turn() : 0;
+            return t == 0 ? dir : V.turnY(dir, t);
         }
     }
 
@@ -148,11 +161,14 @@ final class SpiritForm {
         ServerLevel level = sp.level();
         Form nf = new Form(null, el, life);
         nf.giant = giant;
-        RuneMob m = RuneMob.spawn("rpg:" + SpiritLine.key(el, true), level, V.up(V.add(sp.position(), Kit.facingOf(sp), -nf.back()), body(el).lift()), Kit.facingOf(sp), MAX_LIFE,
-                nf.size() * GROW[0], true);
+        Vec3 at = nf.spot(sp.position(), Kit.facingOf(sp));
+        RuneMob m = RuneMob.spawn("rpg:" + SpiritLine.key(el, true), level, at, nf.heading(Kit.facingOf(sp)), MAX_LIFE, nf.size() * GROW[0], true);
         if (m == null) return null;
         nf.m = m;
-        if (body(el).hidden()) m.selfView(sp);
+        if (body(el).hidden()) {
+            m.selfAt(at);
+            m.selfView(sp);
+        }
         rest(m, el);
         nf.id = ++ids;
         nf.endAt = now + Math.max(1, maxTicks);
@@ -190,14 +206,23 @@ final class SpiritForm {
     private static void wear(ServerPlayer sp, Form f, String el) {
         RuneMob old = f.m;
         f.el = el;
-        Vec3 dir = old.forward();
-        RuneMob m = RuneMob.spawn("rpg:" + SpiritLine.key(el, true), old.level(), V.up(V.add(sp.position(), dir, -f.back()), body(el).lift()), dir, MAX_LIFE, f.size(), true);
+        Vec3 dir = looking(sp, f);
+        Vec3 at = f.spot(sp.position(), dir);
+        RuneMob m = RuneMob.spawn("rpg:" + SpiritLine.key(el, true), old.level(), at, f.heading(dir), MAX_LIFE, f.size(), true);
         if (m == null) return;
-        if (body(el).hidden()) m.selfView(sp);
+        if (body(el).hidden()) {
+            m.selfAt(at);
+            m.selfView(sp);
+        }
         rest(m, el);
         f.m = m;
         Tasks.later(1, old::discard); // 새 몸이 클라이언트에 나타날 때까지 앞의 몸을 둠 (바로 지우면 두세 칸 동안 몸이 없었음 — 영상 53295688069)
         burst(sp, el, 1 + f.k);
+    }
+
+    /** 몸이 볼 쪽 (스킬이 정한 쪽 — 아니면 사람이 보는 쪽) */
+    private static Vec3 looking(ServerPlayer sp, Form f) {
+        return f.face != null && Tasks.now() < f.faceUntil ? f.face : Kit.facingOf(sp);
     }
 
     /** 이 스킬이 아직 변신의 주인인지 (이어 쓴 다음 스킬이 가져가지 않았는지) */
@@ -341,14 +366,16 @@ final class SpiritForm {
             }
             Vec3 cur = sp.position();
             Vec3 p = JobMove.predict(sp, LEAD);
-            if (p == null) {
-                Vec3 v = f.last == null ? Vec3.ZERO : cur.subtract(f.last);
-                p = v.lengthSqr() > 2.25 ? cur : cur.add(v.scale(LEAD));
-            }
+            Vec3 own = JobMove.predict(sp, 1); // 내 화면의 카메라가 있을 자리
+            Vec3 v = f.last == null ? Vec3.ZERO : cur.subtract(f.last);
+            if (v.lengthSqr() > 2.25) v = Vec3.ZERO;
+            if (p == null) p = cur.add(v.scale(LEAD));
+            if (own == null) own = cur.add(v);
             f.last = cur;
-            Vec3 dir = f.face != null && now < f.faceUntil ? f.face : Kit.facingOf(sp);
-            f.m.place(V.up(V.add(p, dir, -f.back()), body(f.el).lift()));
-            f.m.face(dir);
+            Vec3 dir = looking(sp, f);
+            f.m.place(f.spot(p, dir));
+            f.m.selfAt(f.spot(own, dir));
+            f.m.face(f.heading(dir));
             MobEffectInstance inv = sp.getEffect(MobEffects.INVISIBILITY);
             if (inv == null || (!inv.isInfiniteDuration() && inv.getDuration() < 120)) DragonForm.conceal(sp);
         }

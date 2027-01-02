@@ -5134,7 +5134,7 @@ final class VanillaProbe {
             java.util.Map.entry("arcmage", "28 32 82 80 80"),
             java.util.Map.entry("necromancer", "36 80 56 124 90"),
             java.util.Map.entry("spiritist", "36a10 34a10 88a10 42a10 68a10"), // 2027-01-02 정령술사 (정령이 작아져 곁에 온 뒤 평타 — 곁의 정령이 탄을 쏨)
-            java.util.Map.entry("elementalist", "46a10 34a10 58a10 58a10 128"), // 2027-01-02 엘리멘탈리스트 (구미호가 떠나는 것까지)
+            java.util.Map.entry("elementalist", "46a10 34a10 58a10 58a10 136"), // 2027-01-02 엘리멘탈리스트 (구미호가 떠나는 것까지)
             java.util.Map.entry("spiritbrawler", "40a4 42a4 48a4 64a4 108"), // 2027-01-02 스피릿 브롤러 (사람으로 돌아온 뒤 평타 = 정령의 앞발)
             java.util.Map.entry("arsenalking", "22 30 66 40 104"), // 2026-11-15 궁수 2차 (옛 스나이퍼 · 배틀 아처 대신)
             java.util.Map.entry("bladeranger", "20 30 40 40 104"), // 2026-11-16 라이징 엣지 (30 내리꽂음) · 블레이드 이클립스 (88 거대한 X)
