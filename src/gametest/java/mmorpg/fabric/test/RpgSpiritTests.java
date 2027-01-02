@@ -91,7 +91,7 @@ public final class RpgSpiritTests {
         h.assertTrue(SpiritLine.formOf(sp).isEmpty() && !VanillaCosmetics.handsHidden(sp), "human first");
         h.runAfterDelay(3, () -> {
             cast(h, sp, 0);
-            h.assertTrue(SpiritLine.formOf(sp).equals("fire") && VanillaCosmetics.handsHidden(sp) && sp.isInvisible(), "fire body " + SpiritLine.formOf(sp));
+            h.assertTrue(SpiritLine.formOf(sp).equals("fire") && VanillaCosmetics.handsHidden(sp) && sp.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "fire body " + SpiritLine.formOf(sp));
             h.assertTrue(SpiritLine.syncOf(sp) == 1, "first element " + SpiritLine.syncOf(sp));
         });
         h.runAfterDelay(28, () -> {
@@ -101,7 +101,7 @@ public final class RpgSpiritTests {
             h.assertTrue(SpiritLine.syncOf(sp) == 2, "another element " + SpiritLine.syncOf(sp));
         });
         h.runAfterDelay(120, () -> {
-            h.assertTrue(SpiritLine.formOf(sp).isEmpty() && !VanillaCosmetics.handsHidden(sp) && !sp.isInvisible(), "human again " + SpiritLine.formOf(sp));
+            h.assertTrue(SpiritLine.formOf(sp).isEmpty() && !VanillaCosmetics.handsHidden(sp) && !sp.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "human again " + SpiritLine.formOf(sp));
             h.assertTrue(TestDummies.dealt(z) > 0, "damage");
             RpgJobTests.cleanup(sp);
             z.discard();

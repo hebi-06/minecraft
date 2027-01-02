@@ -164,8 +164,8 @@ public final class StatRolesTest {
                 check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판 · 8판 · 2026-12-25 썬더로드 · 12판 · 13판 검사)");
                 continue;
             }
-            if (List.of("elementalist", "spiritbrawler").contains(j.id())) { // 2027-01-02 정령술사 2차: 제 표 (아크메이지처럼 50렙 1)
-                check(near(StatRoles.baseGrowth(j, 50), 1) && StatRoles.growthText(j) == null, j.id() + " own growth");
+            if (List.of("elementalist", "spiritbrawler").contains(j.id())) { // 2027-01-02 정령술사 2차: 제 표 (14판 — 브롤러는 잼에서 세어 낮춤)
+                check(near(StatRoles.baseGrowth(j, 50), j.id().equals("elementalist") ? 1 : 0.87) && near(StatRoles.baseGrowth(j, 60), j.id().equals("elementalist") ? 1.15 : 0.96), j.id() + " own growth");
                 continue;
             }
             if (!List.of("warrior", "archer", "mage", "spiritist", "paladin").contains(line)) check(near(StatRoles.baseGrowth(j, 40), 1) && near(StatRoles.baseGrowth(j, 60), 1) && StatRoles.growthText(j) == null,
