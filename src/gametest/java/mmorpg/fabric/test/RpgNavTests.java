@@ -226,7 +226,7 @@ public final class RpgNavTests {
             Quests.forgetQuestPlayer(sp.getUUID());
             Quests.pinQuest(sp, trial);
             Quests.NavGoal g = Quests.navGoal(sp);
-            h.assertTrue(g != null && g.why().equals("try") && g.main() && g.count() == 7, "try goal " + g);
+            h.assertTrue(g != null && g.why().equals("try") && g.main() && g.count() == 8, "try goal " + g);
             Nav.Target t = Nav.resolve(sp, g);
             h.assertTrue(t != null && t.kind().equals("dummy") && t.id().equals(d.getUUID().toString()) && t.at().distanceTo(d.position()) < 1e-6, "dummy target " + t);
             // 허수아비는 3칸 앞 (남쪽) — 4칸 넘게 물러나서 화살표

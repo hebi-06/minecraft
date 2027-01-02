@@ -128,7 +128,7 @@ public final class RpgWeaponsMoreTests {
                 }
             }
         }
-        h.assertTrue(n == 96, "96 new weapons (일반 · 희귀 56 + 고귀 · 영웅 · 초월 24 + 0.36.0 초월 45 ~ 60렙 16), got " + n);
+        h.assertTrue(n == 120, "120 new weapons (일반 · 희귀 56 + 고귀 · 영웅 · 초월 24 + 0.36.0 초월 45 ~ 60렙 16 + 2027-01-02 마법책 24), got " + n);
         // 창: 몹을 칠 수 있는 거리 +1 (아이템 속성 — 손에 들면)
         ItemStack lance = new ItemStack(RpgItems.byId("rpg:lance_l40_transcend"));
         ItemAttributeModifiers mods = lance.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
@@ -228,10 +228,10 @@ public final class RpgWeaponsMoreTests {
                 && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel (" + noble.size() + " — gold 10 " + (noble.isEmpty() ? 0 : noble.get(0).recipes().size()) + ")");
         List<Smith.Group> hero = Smith.craftGroups(all, 3);
         // 예전 제작법 + 예전에 없던 종류 (심해 활, 세계수 검 — WEAPON_CONCEPTS.craft 의 types) = 일곱 종류 모두, 종류 차례 그대로
-        h.assertTrue(hero.size() == 3 && hero.get(2).concept().equals("laevateinn") && hero.get(2).level() == 50 && hero.get(2).recipes().size() == 7
-                && hero.get(0).recipes().size() == 7 && hero.get(1).recipes().size() == 7
+        h.assertTrue(hero.size() == 3 && hero.get(2).concept().equals("laevateinn") && hero.get(2).level() == 50 && hero.get(2).recipes().size() == 8
+                && hero.get(0).recipes().size() == 8 && hero.get(1).recipes().size() == 8
                 && hero.get(0).recipes().stream().map(x -> x.w().type()).toList().equals(use)
-                && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss · worldtree · laevateinn in all seven types "
+                && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss · worldtree · laevateinn in all eight types "
                         + hero.get(0).recipes().size() + " / " + hero.get(1).recipes().size());
         // 일반 쪽 = 주옵션 컨셉 열하나 + 화강암 50 · 55렙 (깡공 — 상점 레벨 밖이라 제작) = 열셋, 컨셉 차례 (화강암이 끝)
         List<Smith.Group> common = Smith.craftGroups(all, 0);

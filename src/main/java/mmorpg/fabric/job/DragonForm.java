@@ -259,7 +259,7 @@ public final class DragonForm {
     }
 
     /** 사람을 숨김: 투명 (알갱이 · 아이콘 없이) · 손에 든 것 */
-    private static void conceal(ServerPlayer sp) {
+    static void conceal(ServerPlayer sp) {
         MobEffectInstance inv = sp.getEffect(MobEffects.INVISIBILITY);
         if (inv == null || (!inv.isInfiniteDuration() && inv.getDuration() < INVIS - 20)) {
             sp.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, INVIS, 0, false, false, false));
@@ -269,7 +269,7 @@ public final class DragonForm {
     }
 
     /** 사람이 다시 보임 (이 변신이 건 투명만 지움) */
-    private static void reveal(ServerPlayer sp) {
+    static void reveal(ServerPlayer sp) {
         MobEffectInstance inv = sp.getEffect(MobEffects.INVISIBILITY);
         if (inv != null && !inv.isInfiniteDuration() && inv.getDuration() <= INVIS) sp.removeEffect(MobEffects.INVISIBILITY);
         VanillaCosmetics.hideHands(sp, false);

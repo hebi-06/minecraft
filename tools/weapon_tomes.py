@@ -1000,6 +1000,102 @@ def mistilteinn():
     return d
 
 
+# ------------------------------------------------------------ 2차 직업 무기 스킨 (tools/weapon_job_skins.py 가 씀)
+
+# 다섯 속성의 보석 (불 · 물 · 번개 · 얼음 · 바위 — 스킬 그림과 같은 색)
+FIVE = (("#a82c08", "#ff6a1c", "#ffb648", "#ffe9a0", "#ffffff"), ("#0c3c9c", "#2a84f4", "#74c8ff", "#d2f2ff", "#ffffff"), ("#4c1a9c", "#9a4cf4", "#cf9cff", "#f2deff", "#ffffff"),
+        ("#2c86b4", "#7cdcfa", "#c4f4ff", "#f0fdff", "#ffffff"), ("#7a4a10", "#d8922c", "#ffc864", "#ffeab0", "#ffffff"))
+
+
+def skin_elementalist():
+    """프라이멀 키메라: 태초의 짐승의 얼굴이 된 책 — 두 표지에 눈 하나씩 · 아래 송곳니 · 위로 휘어 솟은 뿔 · 다섯 정령의 구슬이 도는 고리"""
+    hide = hx("#082830", "#0e4450", "#177078", "#2fa89c")
+    b = Book("프라이멀 키메라", hide, steps(6, "#c8841c", "#ffcc54", "#fff2b4"), hx("#3a2208", "#7a4c14", "#c08428", "#f0bc4c", "#ffe89c"), steps(6, "#0a2c30", "#0e3c40", "#145054", "#1c686a"), "#7cffe4",
+             "#04181c", "#0a2c34", glow=4, rim_glow=12)
+    d = b.d
+    # 눈 (세로로 찢어진 눈동자 — 숨 쉬듯 밝아짐) · 눈썹 · 콧등 쪽 주름
+    ey = [".bbbbbb....", "bBBBBBBbb..", "..llllllBbb", ".lyyyyyyllB", "lyyokkoyyyl", "lyookkooyyl", ".lyokkoyyl.", "..lyyyyyl..", "...lllll..."]
+
+    def cov(sg):
+        def art(f):
+            k = beat(f)
+            a = cover_art(hide, b.rim, "#04181c")
+            for r in range(2, H - 2, 3):
+                for c in range(1, 12):
+                    if (c * 2 + r) % 5 == 0:
+                        a.put(r, c, tuple(hide[3]))
+            y = tuple(col("#ff9a1c") * (1 - k) + col("#ffe06c") * k)
+            a.stamp(ey, {"b": "#c08428", "B": "#ffd868", "l": "#031014", "y": y, "o": "#fff4b0", "k": "#16040a"}, r0=3, c0=1)
+            return a
+        return frames(art)
+    for s in b.each():
+        s.box(0, 1.9, -HH, HH, 0.9, 0.9 + W, {"cover": cov(s.sg), "page": "#0a2c34", "top": tuple(b.rim[5]), "bottom": tuple(b.rim[0]), "edge": tuple(b.rim[3]), "hinge": tuple(hide[0])}, 7, name="cover")
+        # 뿔: 위 바깥에서 솟아 안으로 휨 (뿌리 짙은 보라 → 끝 얼음빛)
+        ho = steps(8, "#241846", "#4a2c8c", "#7c5ce0", "#8cc8ff", "#e4fbff")
+        for (y0, w0, y1, w1, wd, lv) in ((8.2, 9.4, 11.6, 13.4, 4.6, 1.0), (11.2, 13.2, 16.2, 15.4, 3.7, 2.8), (15.8, 15.3, 20.4, 14.2, 2.8, 4.6), (20.0, 14.3, 23.4, 11.4, 1.8, 6.4)):
+            T.bar(d, s.spot(0.9, y0, w0), s.spot(0.9, y1, w1), wd, ho, 6 if lv < 4 else 12, lv=lv, t=1.3, grow=0.6)
+        # 송곳니: 아래로
+        tooth = steps(6, "#b89858", "#f0dca4", "#fffbe8", "#ffffff")
+        for w0, n in ((4.0, 4.6), (7.4, 6.4), (10.6, 4.2)):
+            p0, p1 = s.spot(1.5, -HH + 1.0, w0), s.spot(1.5, -HH - n * 0.55, w0)
+            p2 = s.spot(1.5, -HH - n, w0)
+            T.bar(d, p0, p1, 2.5, tooth, 5, lv=2.4, t=1.0, grow=0.2, name="fang")
+            T.bar(d, p1, p2, 1.4, tooth, 8, lv=4.0, t=0.7, grow=0.2, name="fang")
+    b.spine(ribs=(-7.5, -2.6, 2.6, 7.5), pal=b.metal, rib=b.metal)
+    # 콧등 위의 민트 보석 · 다섯 정령의 구슬이 도는 금 고리
+    gem(d, (4.2, 0.2, 0), 2.6, K.gem_mat("#0a7c6c", "#1ed8b4", "#7cffe0", "#d8fff4", "#ffffff"), 1.1)
+    R = 15.6 if ICON else 19.4
+    T.orbit(d, -3.4 if ICON else 1.0, 0.0, 0.0, R, 1.3, steps(8, "#b87818", "#f0b43c", "#ffe08c", "#fffbe0"), 11, 16)
+    for i, c in enumerate(FIVE):
+        ar = math.radians(18 + 72 * i)
+        gem(d, (-3.4 if ICON else 1.0, R * math.cos(ar), R * math.sin(ar)), 2.5 if not ICON else 2.2, K.gem_mat(*c), 1.3, 14)
+    b.pages(glow_text("#14a08c", "#8cffe8", 311), glow_fig(["..g...g..", ".gg...gg.", ".ggg.ggg.", "..ggggg..", ".gGgggGg.", ".ggggggg.", "..ggggg..", "..g.g.g..", "...g.g..."], "#14a08c", "#8cffe8", "g", {"G": "#ffc44c"}), glow=14)
+    return d
+
+
+def skin_spiritbrawler():
+    """펜타 임팩트: 정령의 두 손이 움켜쥔 책 — 바깥에서 감아 쥔 굵은 손가락 넷씩 · 마디마다 다른 속성의 보석 · 표지에 다섯 속성이 모인 별 · 붕대를 감은 등"""
+    lea = hx("#1c1408", "#3c2810", "#64421a", "#94682c")
+    b = Book("펜타 임팩트", lea, steps(6, "#d86c10", "#ffa838", "#ffe49c"), hx("#0c2c2a", "#14524c", "#1f8478", "#3cc4ac", "#9cf6e0"), IVORY, "#c86a14", "#120c04", "#3c2810", glow=3, rim_glow=12)
+    d = b.d
+    star = [".....f.....", "....ffF....", "....fff....", "rr..ggg..ww", ".rrrgGgwww.", "..rRGWGWw..", "...gGGGg...", "..iigGgtt..", "..iIi.tTt..", ".iii...ttt.", ".ii.....tt."]
+    five = {"f": "#ff6a1c", "F": "#ffc45c", "w": "#2a84f4", "W": "#a4deff", "t": "#9a4cf4", "T": "#dcb8ff", "i": "#7cdcfa", "I": "#ecfcff", "r": "#d8922c", "R": "#ffd488"}
+
+    def cov(f):
+        k = beat(f)
+        a = cover_art(lea, b.rim, "#120c04")
+        return a.stamp(star, {**five, "W": "#a4deff", "g": tuple(col("#e88418") * (1 - k) + col("#ffb434") * k), "G": tuple(col("#ffd878") * (1 - k) + col("#fffbe0") * k)}, r0=4, c0=1)
+    st = hx("#0e3834", "#17605a", "#24948a", "#54d4c0", "#b0fff0")
+    for s in b.each():
+        s.box(0, 1.8, -HH, HH, 0.9, 0.9 + W, {"cover": frames(cov), "page": "#3c2810", "top": tuple(b.rim[5]), "bottom": tuple(b.rim[0]), "edge": tuple(b.rim[3]), "hinge": tuple(lea[0])}, 6, name="cover")
+        # 손가락 넷: 바깥 모서리에서 표지 위로 감김 (마디 둘) · 손등은 모서리 밖
+        for i in range(4):
+            y = 7.4 - i * 4.7
+            far = 11.0 if i in (0, 3) else 9.8
+            out, mid, tip = s.spot(-1.2, y, 16.8), s.spot(3.0, y, 15.8), s.spot(3.2, y - 0.2, far + 2.2)
+            T.bar(d, out, mid, 4.0, st, 4, lv=1.2, t=1.95, grow=0.5, name="finger")
+            T.bar(d, mid, tip, 3.9, st, 5, lv=2.3, t=1.8, grow=0.3, name="finger")
+            T.bar(d, tip, s.spot(2.7, y - 0.5, far), 3.0, st, 9, lv=3.7, t=1.3, grow=0.3, name="tip")
+            g = FIVE[i if s.sg < 0 else 3 - i]
+            gem(d, s.spot(5.1, y, 15.2), 1.6, K.gem_mat(*g), 0.8, 14)
+        for (y0, y1, w0, lv) in ((9.4, 0.4, 17.4, 0.8), (0.4, -9.4, 17.4, 0.6)):
+            T.bar(d, s.spot(-1.0, y0, w0), s.spot(-1.0, y1, w0), 3.4, st, 3, lv=lv, t=2.0, grow=0.2, name="hand")
+    # 붕대를 감은 등 · 가운데 바위의 보석
+    wrap = steps(6, "#b49a68", "#e8d6ac", "#fff8e4", "#ffffff")
+    b.spine(ribs=(), pal=lea, rib=b.metal)
+    for i, y in enumerate((-8.0, -5.0, -2.2, 2.2, 5.0, 8.0)):
+        block(d, -0.2, 3.7, y - 1.25, y + 1.25, -2.4, 2.4, shaded(wrap, 2.0 + (i % 2) * 0.9), 2, rot=("x", 9 if i % 2 else -9, (1.7, y, 0)), name="wrap")
+    for dz, n in ((-1.4, 6.4), (1.0, 8.6)):
+        a = Art(int(n), 2)
+        for r in range(a.h):
+            for c in range(2):
+                a.put(r, c, tuple(wrap[3 if c else 2]))
+        T.solid(T.flat_put(d), a, 1.2, 1.8, -HH + 0.4, dz, (tuple(wrap[4]), tuple(wrap[1]), tuple(wrap[1]), tuple(wrap[2])), 1, name="wrap")
+    gem(d, (4.3, 0, 0), 2.5, K.gem_mat(*FIVE[4]), 1.1)
+    b.pages(glow_text("#c86a14", "#ffc860", 321), glow_fig(star, "#c86a14", "#ffc860", "g", {**five, "G": "#ffe49c"}))
+    return d
+
+
 # ------------------------------------------------------------ 아이콘
 
 

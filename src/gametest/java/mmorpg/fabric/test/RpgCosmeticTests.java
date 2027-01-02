@@ -124,7 +124,7 @@ public final class RpgCosmeticTests {
             h.assertTrue(m.get("display") instanceof Map<?, ?> disp && disp.containsKey("firstperson_righthand") && disp.containsKey("thirdperson_righthand"), "hand pose " + d.design());
             h.assertTrue(res("/assets/rpg/textures/item/model/" + d.design() + ".png.mcmeta"), "moving light " + d.design());
         }
-        h.assertTrue(n == 14, "14 job skins " + n);
+        h.assertTrue(n == 16, "16 job skins " + n); // 2027-01-02 정령술사 줄 둘
         ServerPlayer sp = player(h, 50);
         h.assertTrue(Cosmetics.buy(sp, "skin_saint") != null && !Cosmetics.owns(sp, "skin_saint"), "cannot buy a job skin");
         h.assertTrue(Cosmetics.give(sp, "skin_saint") && Cosmetics.equip(sp, "skin_saint") == null && "skin_saint".equals(Cosmetics.look(sp).weaponSkin("sword")),

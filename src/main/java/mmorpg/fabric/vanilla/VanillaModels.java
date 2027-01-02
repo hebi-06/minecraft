@@ -295,6 +295,7 @@ public final class VanillaModels {
                     || mmorpg.fabric.mob.TyrfingWarrior.STORY_MOBS.contains(typeId));
             // 2026-12-20 이야기 배우의 키 라이트 (헬헤임의 밤에도 흰 옷 · 창백한 손이 보이게 — 빛 띠 (glow) 는 원래 밝음)
             net.minecraft.util.Brightness key = STORY_LIGHT.get(typeId);
+            if (key == null && SPIRITS.contains(typeId)) key = SPIRIT_LIGHT;
             if (key != null) for (ItemDisplayElement e : bones) if (e != null) e.setBrightness(key);
             // 2026-12-20 이야기 배우는 거르지 않음 (크기 0 = 늘 그림): 뼈 표시는 몸 꼭대기 (탄 자리) 에 붙어 거르는 상자가 [꼭대기, 꼭대기 + 2 × 키] —
             // 몸보다 위라, 가까이서 수평으로 찍는 연출 컷 (다리 복도 · 등 뒤) 에서는 상자가 화면 밖이라 헬이 통째로 사라졌음 (CI 50581670454 「30년 만의 인사」 마지막 컷 ·
@@ -308,6 +309,10 @@ public final class VanillaModels {
                 for (ItemDisplayElement e : bones) if (e != null) e.setViewRange(3F);
                 for (ItemDisplayElement e : glows) if (e != null) e.setViewRange(3F);
             }
+            if (SPIRITS.contains(typeId)) { // 2027-01-02 바로 곁의 커다란 정령 (바위곰 · 거인) 이 1인칭에서 거르는 상자가 화면 밖이라 사라지지 않게 — 몇 안 되어 늘 그림
+                for (ItemDisplayElement e : bones) if (e != null) e.setDisplaySize(0F, 0F);
+                for (ItemDisplayElement e : glows) if (e != null) e.setDisplaySize(0F, 0F);
+            }
             if (hit != null) {
                 resizeHit();
                 addElement(hit);
@@ -315,6 +320,10 @@ public final class VanillaModels {
             pose(); // 처음 보일 때부터 자세 (뼈가 한 점에 모였다 퍼지지 않게)
         }
 
+        /** 2027-01-02 정령술사의 정령 (동물 정령 · 태초의 짐승 · 정령의 몸): 스스로 빛나는 몸 — 땅속에서 솟을 때 · 어두운 굴에서도 또렷하게 (영상: 물뱀이 솟는 첫 칸이 새까맸음) */
+        static final java.util.Set<String> SPIRITS = java.util.Set.of("rpg:spirit_fox", "rpg:spirit_serpent", "rpg:spirit_bird", "rpg:spirit_stag", "rpg:spirit_bear",
+                "rpg:spirit_ninetail", "rpg:spirit_chimera", "rpg:brawler_fire", "rpg:brawler_bolt", "rpg:brawler_rock", "rpg:brawler_ice", "rpg:brawler_water");
+        static final net.minecraft.util.Brightness SPIRIT_LIGHT = new net.minecraft.util.Brightness(12, 15);
         static final Map<String, net.minecraft.util.Brightness> STORY_LIGHT = Map.of(
                 "rpg:story_hel", new net.minecraft.util.Brightness(10, 15),
                 "rpg:story_hel_phantom", new net.minecraft.util.Brightness(7, 15),

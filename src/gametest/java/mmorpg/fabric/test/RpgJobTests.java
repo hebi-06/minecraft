@@ -191,7 +191,7 @@ public final class RpgJobTests {
     public void rulesAndSlots(GameTestHelper h) {
         ServerPlayer sp = jobPlayer(h, null, Map.of("str", 50), 40);
         try {
-            h.assertTrue(Jobs.all().size() == 11, "11 jobs");
+            h.assertTrue(Jobs.all().size() == 12, "12 jobs");
             for (Jobs.Job j : Jobs.all()) {
                 if (!j.ready()) continue;
                 for (Jobs.Skill k : j.skills()) h.assertTrue(JobSystem.implemented(k.id()), "implemented " + k.id());
@@ -410,9 +410,9 @@ public final class RpgJobTests {
             boolean allReady = true;
             for (String id : Jobs.visibleOrder()) allReady &= list.slots().get(JobTrainer.slotOf(id)).kind() != 3;
             // 2026-11-14 숨긴 직업 (jobs.json hidden) 은 카드가 없음 — 2026-11-15 팬텀 아처가 다시 보여 일곱 직업
-            boolean noHidden = Jobs.visibleOrder().size() == 7;
+            boolean noHidden = Jobs.visibleOrder().size() == 8; // 2027-01-02 정령술사
             for (String id : Jobs.hiddenIds()) noHidden &= JobTrainer.slotOf(id) == -1;
-            h.assertTrue(list.slots().get(sw).name().contains("검사") && allReady && noHidden, "cards: 7 shown jobs ready, hidden jobs have no card");
+            h.assertTrue(list.slots().get(sw).name().contains("검사") && allReady && noHidden, "cards: 8 shown jobs ready, hidden jobs have no card");
             // 검사 → 확인 → 전직 (무료)
             Forms.answer(sp, sw, null);
             h.assertTrue(Forms.last(sp) instanceof FormNet.ChestPayload c3 && c3.title().contains("전직 확인"), "confirm window");

@@ -260,6 +260,35 @@ def icon_wand(gem):
     return ic
 
 
+def icon_tome(gem):
+    """2027-01-02 정령술사 (마법책 — 가죽 표지 · 금 모서리 · 가운데 보석 · 아래 · 오른쪽에 종이 두께)"""
+    ic = Icon()
+    teal = [hexc("0c3a3c"), hexc("17605e"), hexc("22807a"), hexc("46b0a2")]
+    paper = [hexc("b9a57e"), hexc("e8dcc0"), hexc("f6eedc"), hexc("ffffff")]
+    # 비스듬히 선 책: 뒤표지 → 종이 두께 → 앞표지 (네모를 조금 기울여)
+    def q(x, y):
+        a = math.radians(-14)
+        return (16 + x * math.cos(a) - y * math.sin(a), 16 + x * math.sin(a) + y * math.cos(a))
+    ic.poly([q(-6.6, -9.0), q(11.4, -9.0), q(11.4, 12.6), q(-6.6, 12.6)], teal)
+    ic.poly([q(-7.4, -9.6), q(10.2, -9.6), q(10.2, 11.2), q(-7.4, 11.2)], paper)
+    for k in (-5.0, 0.0, 5.0):
+        ic.bar(q(9.0, k), q(10.0, k + 2.0), 0.8, [hexc("b9a57e")] * 4)
+    ic.poly([q(-9.6, -11.4), q(8.2, -11.4), q(8.2, 9.8), q(-9.6, 9.8)], teal)
+    ic.poly([q(-9.6, -11.4), q(-6.8, -11.4), q(-6.8, 9.8), q(-9.6, 9.8)], [hexc("082628"), hexc("0f4442"), hexc("175c58"), hexc("2c8a80")])
+    for (x, y, sx, sy) in ((8.2, -11.4, -1, 1), (8.2, 9.8, -1, -1)):
+        ic.poly([q(x, y), q(x + sx * 4.6, y), q(x, y + sy * 4.6)], GOLD)
+    for y in (-7.6, 6.0):
+        ic.bar(q(-9.8, y), q(-6.6, y), 1.5, GOLD)
+    c = q(1.2, -0.8)
+    ic.circle(c[0], c[1], 4.9, GOLD)
+    ic.circle(c[0], c[1], 3.2, ramp(gem))
+    ic.pix(int(c[0] - 1), int(c[1] - 1), (255, 255, 255))
+    ic.spark(28, 5, glint(gem))
+    ic.spark(4, 27, glint(gem))
+    ic.spark(5, 5)
+    return ic
+
+
 def icon_bow(gem):
     ic = Icon()
     P1, P2 = (3.5, 12.5), (19.5, 28.5)
@@ -411,6 +440,7 @@ ICONS = {
     "swordsman": icon_sword,
     "warrior": icon_axe,
     "mage": icon_wand,
+    "spiritist": icon_tome,
     "archer": icon_bow,
     "assassin": icon_daggers,
     "priest": icon_scepter,
@@ -423,7 +453,7 @@ def job_color(jid, j):
     c = j.get("color") or [[0.9, 0.8, 0.5]]
     a = tuple(int(round(v * 255)) for v in c[0])
     b = tuple(int(round(v * 255)) for v in (c[1] if len(c) > 1 else c[0]))
-    pick = {"swordsman": b, "warrior": b, "mage": a, "archer": a, "assassin": a, "priest": b, "guardian": a, "paladin": b}.get(jid, b)
+    pick = {"swordsman": b, "warrior": b, "mage": a, "spiritist": a, "archer": a, "assassin": a, "priest": b, "guardian": a, "paladin": b}.get(jid, b)
     if sum(pick) > 600:
         pick = mix(pick, (60, 80, 120), 0.25)
     return pick

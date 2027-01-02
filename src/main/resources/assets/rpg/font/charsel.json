@@ -146,11 +146,20 @@
   },
   {
    "type": "bitmap",
-   "file": "rpg:font/charsel/box_novice.png",
+   "file": "rpg:font/charsel/box_spiritist.png",
    "height": 16,
    "ascent": 14,
    "chars": [
     ""
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/charsel/box_novice.png",
+   "height": 16,
+   "ascent": 14,
+   "chars": [
+    ""
    ]
   },
   {

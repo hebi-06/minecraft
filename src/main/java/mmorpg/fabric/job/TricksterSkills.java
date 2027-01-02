@@ -147,7 +147,7 @@ final class TricksterSkills {
     }
 
     /** 적의 등 뒤 (온 쪽의 반대 — 1.3칸 + 몸) 에 설 자리: 막혔으면 ±35° · ±70° (없으면 null) */
-    private static Vec3 behindSpot(ServerPlayer sp, LivingEntity e, Vec3 toward) {
+    static Vec3 behindSpot(ServerPlayer sp, LivingEntity e, Vec3 toward) {
         ServerLevel level = sp.level();
         double back = 1.3 + Kit.bodyPad(e);
         for (double turn : new double[] {0, 35, -35, 70, -70}) {
@@ -170,7 +170,7 @@ final class TricksterSkills {
     }
 
     /** 몸 · 머리를 적 쪽으로 (고개는 −25 ~ 40°) */
-    private static void faceTo(ServerPlayer sp, LivingEntity e) {
+    static void faceTo(ServerPlayer sp, LivingEntity e) {
         float[] rot = Kit.lookRotation(sp.getEyePosition(), Kit.bodyPoint(e));
         Kit.moveTo(sp, sp.position(), rot[0], Mth.clamp(rot[1], -25F, 40F));
     }

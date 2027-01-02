@@ -5127,6 +5127,8 @@ final class VanillaProbe {
             java.util.Map.entry("arcmage", "28 32 82 80 80"),
             java.util.Map.entry("necromancer", "36 80 56 124 90"),
             java.util.Map.entry("spiritist", "36a10 34a10 58a10 42a10 68a10"), // 2027-01-02 정령술사 (정령이 작아져 곁에 온 뒤 평타 — 곁의 정령이 탄을 쏨)
+            java.util.Map.entry("elementalist", "46a10 34a10 88a10 58a10 124"), // 2027-01-02 엘리멘탈리스트 (키메라가 다시 흩어지는 것까지)
+            java.util.Map.entry("spiritbrawler", "40a4 42a4 48a4 64a4 108"), // 2027-01-02 스피릿 브롤러 (사람으로 돌아온 뒤 평타 = 정령의 주먹)
             java.util.Map.entry("arsenalking", "22 30 66 40 104"), // 2026-11-15 궁수 2차 (옛 스나이퍼 · 배틀 아처 대신)
             java.util.Map.entry("bladeranger", "20 30 40 40 104"), // 2026-11-16 라이징 엣지 (30 내리꽂음) · 블레이드 이클립스 (88 거대한 X)
             java.util.Map.entry("trickster", "40 26 46 24a8 90"), // 2026-12-27 표식 15 — 터뜨린 숫자 열여섯 줄 · 가득 장미 셋까지
@@ -5302,6 +5304,16 @@ final class VanillaProbe {
             case "spiritist_tide" -> new double[] {10.5, 3.6, 2.6, 0.5};
             case "spiritist_horn" -> new double[] {9.0, 3.2, 1.6, 0.6};
             case "spiritist_ult" -> new double[] {14.0, 4.4, 4.2, 0.4};
+            case "elementalist_ninetail" -> new double[] {8.0, 2.8, 1.9, 0.8};
+            case "elementalist_coil" -> new double[] {8.0, 2.8, 1.4, 0.7};
+            case "elementalist_storm" -> new double[] {12.0, 3.8, 3.8, 0.4};
+            case "elementalist_stampede" -> new double[] {10.0, 3.6, 1.8, 0.6};
+            case "elementalist_ult" -> new double[] {15.0, 4.8, 4.0, 0.4};
+            case "spiritbrawler_knuckle" -> new double[] {6.5, 2.2, 1.3, 0.9};
+            case "spiritbrawler_tackle" -> new double[] {8.0, 2.8, 1.3, 0.7};
+            case "spiritbrawler_crusher" -> new double[] {9.5, 3.4, 2.4, 0.6};
+            case "spiritbrawler_barrage" -> new double[] {6.5, 2.2, 1.3, 0.9};
+            case "spiritbrawler_ult" -> new double[] {13.0, 4.2, 3.6, 0.4};
             default -> new double[] {6.0, 2.1, 1.0, 1.0};
         };
     }

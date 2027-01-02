@@ -411,7 +411,7 @@ public final class Characters {
     }
 
     /** 2026-12-25 수호기사 → 팔라딘 (숨긴 수호기사 · 이그드라실 워든 캐릭터는 들어가기 전에도 팔라딘 · 썬더로드로 보임 — JobSystem.replacement) */
-    static final List<String> ICONS = List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "paladin");
+    static final List<String> ICONS = List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "paladin", "spiritist");
 
     /** 직업 아이콘 이름 (2차 직업은 바탕 직업 · 직업 없음 = novice) */
     static String iconOf(String job) {

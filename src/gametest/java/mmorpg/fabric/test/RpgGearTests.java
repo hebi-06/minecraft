@@ -941,8 +941,9 @@ public final class RpgGearTests {
             h.assertTrue(c != null && c.title().contains("무기 상점") && c.slots().size() == 27, "shop opened");
             Weapon w = Weapons.current("sword", 10, "common"); // (2026-12-11 상점 = 그 칸의 컨셉 무기 — 철 검)
             int price = (int) Weapons.shopPrice(w);
-            h.assertTrue(c.slots().get(11).num() == price && c.slots().get(11).kind() == mmorpg.fabric.ui.Slot.PRICE, "price shown " + c.slots().get(11).num());
-            h.assertTrue(Forms.answer(sp, 11, null), "pick sword");
+            int at = mmorpg.fabric.shop.Shop.firstSlot(0); // 2027-01-02 무기 종류 여덟 (한 줄 — 등급 그림 바로 옆부터)
+            h.assertTrue(c.slots().get(at).num() == price && c.slots().get(at).kind() == mmorpg.fabric.ui.Slot.PRICE, "price shown " + c.slots().get(at).num());
+            h.assertTrue(Forms.answer(sp, at, null), "pick sword");
             c = chest(sp);
             h.assertTrue(c != null && c.title().contains("구매 확인"), "confirm window");
             Forms.answer(sp, 11, null);
@@ -994,7 +995,7 @@ public final class RpgGearTests {
     @GameTest(maxTicks = 20)
     public void oldWeaponsBecomeConceptWeapons(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        h.assertTrue(RpgItems.CONCEPT_WEAPONS.size() == 516 && RpgItems.WEAPONS.size() == 275 && RpgItems.byId("rpg:sword_frost_l30") != null, "concept weapons registered "
+        h.assertTrue(RpgItems.CONCEPT_WEAPONS.size() == 567 && RpgItems.WEAPONS.size() == 299 && RpgItems.byId("rpg:sword_frost_l30") != null, "concept weapons registered "
                 + RpgItems.CONCEPT_WEAPONS.size());
         ItemStack hero = new ItemStack(RpgItems.byId("rpg:sword_l40_hero"));
         WeaponEnhance.write(hero, 7);

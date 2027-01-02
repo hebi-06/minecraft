@@ -475,7 +475,7 @@ public final class RpgQuestTests {
             QuestTalk.talkLoop(sp, bran, null);
             advance(h, sp, "무기 익히기");
             advance(h, sp, "수락하기");
-            h.assertTrue(status(sp, trial).equals("active") && trialCount(sp) == 7, "trial weapons " + trialCount(sp));
+            h.assertTrue(status(sp, trial).equals("active") && trialCount(sp) == 8, "trial weapons " + trialCount(sp));
             if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
             int swordSlot = -1;
             for (int i = 0; i < 9; i++) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""2차 직업 무기 스킨 14 (2026-12-29) — 사용자 "각 2차 직업에 컨셉에 맞게 무기 스킨을 만들어주자".
+"""2차 직업 무기 스킨 14 (2026-12-29 · 2027-01-02 정령술사 줄 둘을 더해 16) — 사용자 "각 2차 직업에 컨셉에 맞게 무기 스킨을 만들어주자".
 
 직업마다 **궁극기를 무기로 굳힌 모습** (이름도 궁극기 이름): 엑스칼리버 · 블러드 문 · 헤븐 클리버 · 핌불윈터 · 콘스텔레이션 · 팬텀 갤리온 · 아스널 게이트 ·
 블레이드 이클립스 · 미러 월드 · 그랜드 피날레 · 던브레이커 · 라스트 벨 · 아크엔젤 · 피의 창세록. 색은 jobs.json 의 직업 색 둘 + 바탕색 (무지개 없음).
@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import java_model_view as jmv  # noqa: E402
 import weapon_job_kit as K  # noqa: E402
 import weapon_laevateinn as L  # noqa: E402
+import weapon_tomes  # noqa: E402
 from weapon_job_kit import flow, gem, gem_mat, glass, grad, lv, metal, night, pulse  # noqa: E402,F401
 
 ROOT = L.ROOT
@@ -1194,6 +1195,8 @@ SKINS = {
     "darkknight": darkknight,
     "saint": saint,
     "warlock": warlock,
+    "elementalist": weapon_tomes.skin_elementalist,  # 2027-01-02 정령술사 줄 (마법책 — 그림은 tools/weapon_tomes.py)
+    "spiritbrawler": weapon_tomes.skin_spiritbrawler,
 }
 
 
@@ -1250,6 +1253,8 @@ def designs():
 
 def icon_of(job):
     """꾸미기 창 아이콘 (32 × 32)"""
+    if SKINS[job]().wtype == "tome":
+        return unmark(weapon_tomes.icon_of(SKINS[job]))
     d, _, model, img, _, _ = build(job)
     return unmark(icon(model, L.frames_of(model, img)[0], d))
 

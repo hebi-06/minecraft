@@ -47,7 +47,7 @@ public final class SpiritLine {
     static final String TOME = "tome";
 
     /** 곁의 정령 크기 (모델 배) · 몸 높이 (칸 — 크기 1) */
-    private static final Map<String, Double> PET = Map.of("spirit_fox", 0.62, "spirit_ninetail", 0.55, "spirit_serpent", 0.42, "spirit_bird", 0.55, "spirit_stag", 0.5,
+    private static final Map<String, Double> PET = Map.of("spirit_fox", 0.62, "spirit_ninetail", 0.55, "spirit_serpent", 0.42, "spirit_bird", 0.42, "spirit_stag", 0.5,
             "spirit_bear", 0.55);
     /** 곁의 자리 (오른쪽 · 앞 칸): 1인칭 화면 아래 오른쪽 · 왼쪽 끝에 걸침 · 셋째는 등 뒤 */
     private static final double[][] SLOTS = {{1.55, 1.25}, {-1.6, 1.15}, {0.0, -1.9}};
@@ -147,6 +147,7 @@ public final class SpiritLine {
     // ------------------------------------------------------------ 끝 · 지움
 
     static void reset(ServerPlayer sp) {
+        SpiritForm.drop(sp);
         State st = STATES.remove(sp.getUUID());
         if (st != null) for (Pal p : st.pals) drop(p, true);
     }
@@ -199,7 +200,10 @@ public final class SpiritLine {
             if (!RuneKit.sameLife(sp, life) || sp.isRemoved() || sp.isDeadOrDying()) return;
             Weapon held = RpgCombat.weaponOf(sp.getMainHandItem());
             if (held == null || !held.id().equals(p.w.id())) return;
-            bolt(sp, held, p.primary, life);
+            SpiritForm.interrupt(sp); // 스킬 뒤 남은 변신은 평타를 쓰면 바로 풀림 (책을 펼친 사람으로)
+            Jobs.Job j = JobSystem.job(sp);
+            if (brawler(j)) SpiritbrawlerSkills.basic(sp, j, held, p.primary, life);
+            else bolt(sp, held, p.primary, life);
         });
         return true;
     }
@@ -241,8 +245,8 @@ public final class SpiritLine {
         int ticks = Math.max(1, (int) Math.round(dist / speed * 20));
         double[][] c = paint(sp, w);
         // 탄 = 굵은 빛 꼬리 + 흰 속 줄기 (무기 색 — 칠한 그림은 색을 바꿀 수 없어 물들이는 판으로)
-        PhantomArcher.trail2d(level, from, to, dist / speed, 0.34, c[0], c[1]);
-        PhantomArcher.trail2d(level, from, to, dist / speed, 0.13, c[1], new double[] {1, 1, 1});
+        PhantomArcher.trail2d(level, from, to, dist / speed, 0.5, c[0], c[1]);
+        PhantomArcher.trail2d(level, from, to, dist / speed, 0.2, c[1], new double[] {1, 1, 1});
         PhantomArcher.spark2d(level, from, 0.42, c[0], c[1]);
         SkillFx.play(level, "item.book.page_turn", from, 1.5 + Kit.rand() * 0.2, 0.55);
         SkillFx.play(level, "block.amethyst_block.chime", from, 1.5 + Kit.rand() * 0.25, 0.4);
@@ -251,7 +255,7 @@ public final class SpiritLine {
             if (e != null && e.isAlive() && !e.isRemoved() && e.level() == level && Kit.canHit(sp, e)) {
                 Vec3 at = Kit.bodyPoint(e);
                 RpgCombat.castHit(sp, e, w, 1.0);
-                land(level, at, 0.7 + Kit.bodyPad(e) * 0.4, c);
+                land(level, at, 1.0 + Kit.bodyPad(e) * 0.4, c);
             } else land(level, to, 0.55, c);
         });
     }
@@ -350,7 +354,7 @@ public final class SpiritLine {
         Vec3 at = V.add(V.add(sp.position(), r, o[0]), f, o[1]);
         double bob = Math.sin((Tasks.now() + p.slot * 13) * 0.16);
         return switch (p.key) {
-            case "spirit_bird" -> V.up(at, 1.25 + bob * 0.12);
+            case "spirit_bird" -> V.up(V.add(V.add(at, r, Math.signum(o[0]) * 0.45), f, 0.5), 1.45 + bob * 0.12); // 날갯짓이 1인칭 눈앞을 덮지 않게 조금 더 옆 · 앞
             case "spirit_serpent" -> V.up(V.add(at, f, -1.1), 0.85 + bob * 0.1);
             default -> SpiritFx.ground(sp.level(), at);
         };

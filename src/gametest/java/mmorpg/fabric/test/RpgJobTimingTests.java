@@ -287,6 +287,18 @@ public final class RpgJobTimingTests {
         probe(h, "spiritist");
     }
 
+    /** 2027-01-02 정령술사 각성 엘리멘탈리스트 (공명은 치지 않음 — SpiritLine.PASSIVE) */
+    @GameTest(environment = "mmorpg:jt_el", maxTicks = 2600)
+    public void timingElementalist(GameTestHelper h) {
+        probe(h, "elementalist");
+    }
+
+    /** 2027-01-02 정령술사 반전 스피릿 브롤러 (정령으로 변해 육탄전 — 동화는 쓸 때마다 바뀌므로 첫 스킬의 위력으로 셈) */
+    @GameTest(environment = "mmorpg:jt_sb", maxTicks = 2600)
+    public void timingSpiritbrawler(GameTestHelper h) {
+        probe(h, "spiritbrawler");
+    }
+
     /** 0.51.0 2차 직업 — 매지션 반전 네크로맨서 (망자가 없어 자리 바꾸기는 뼈 허수아비 · 시체 폭발은 땅 속 망자, 망자는 치지 않음) */
     @GameTest(environment = "mmorpg:jt_nc", maxTicks = 2400)
     public void timingNecromancer(GameTestHelper h) {

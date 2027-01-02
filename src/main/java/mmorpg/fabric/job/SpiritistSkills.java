@@ -66,7 +66,8 @@ final class SpiritistSkills {
         double scale = 1.5;
         Vec3 f = Kit.facingOf(sp);
         Vec3 r = V.rightOf(f);
-        Vec3 at = SpiritFx.ground(level, V.add(V.add(sp.position(), r, 1.7), f, 1.5));
+        // 1인칭 화면의 오른쪽 가장자리에서 튀어나와 비스듬히 달려듦 (몸이 눈앞을 덮지 않게 넉넉히 떨어져서)
+        Vec3 at = SpiritFx.ground(level, V.add(V.add(sp.position(), r, 2.5), f, 2.1));
         RuneMob m = SpiritLine.call(sp, "spirit_fox", SpiritFx.FIRE, at, V.sub(t.position(), at), scale, flareAt + 40);
         SpiritFx.appear(level, SpiritFx.FIRE, at, 1.6);
         SkillFx.play(level, "entity.fox.screech", at, 1.3, 0.55);
@@ -194,9 +195,9 @@ final class SpiritistSkills {
             int qq = q;
             RuneKit.later(grabAt + 1 + q, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                double s = Math.min(dist, dist * (qq + 2.0) / fly);
+                double s = Math.min(dist + 3.5, dist * (qq + 1.0) / fly + 4.5); // 날아가는 앞쪽에 먼저 떨어짐 (1인칭에서 벼락 사이를 지나가게)
                 double side = (qq / 2) % 2 == 0 ? 1 : -1;
-                Vec3 g = SpiritFx.ground(level, V.add(V.add(start, f, s), r, side * width * 0.42));
+                Vec3 g = SpiritFx.ground(level, V.add(V.add(start, f, s), r, side * (width * 0.5 + 0.35)));
                 RuneArt.thunder(level, g, 7.5, 0.35, Opt.empty());
                 RuneArt.volt(level, V.up(g, 0.08), 1.1, 0.35, Opt.empty());
                 RuneArt.crack(level, g, 1.6, null);
@@ -243,7 +244,8 @@ final class SpiritistSkills {
         WaterArt.splash(level, c, 3.0, 0.55, null);
         SkillFx.play(level, "item.trident.riptide_1", c, 0.8, 1.0);
         SkillFx.play(level, "block.bubble_column.whirlpool_inside", c, 0.9, 1.4);
-        double coil = 2.35; // 고리 가운데 반지름 약 2.3칸 · 바깥 3.1칸
+        // 고리 가운데 반지름 ≈ 크기 · 바깥 ≈ 크기 × 1.31칸 (2.35 면 3.1칸) — 가까운 곳에 쓰면 내 몸 · 1인칭 눈을 지나지 않게 작게
+        double coil = Math.max(1.05, Math.min(2.35, (V.hdist(c, sp.position()) - 1.0) / 1.31));
         RuneMob m = SpiritLine.call(sp, "spirit_serpent", SpiritFx.WATER, V.up(c, -1.4), f, coil, slamAt + 60);
         if (m != null) {
             m.hold("coil");
@@ -341,16 +343,16 @@ final class SpiritistSkills {
         RuneMob m = SpiritLine.call(sp, "spirit_stag", SpiritFx.ICE, from, f, scale, backAt + back + 60);
         SpiritFx.appear(level, SpiritFx.ICE, from, 2.4);
         SkillFx.play(level, "entity.horse.angry", from, 0.8, 0.9);
-        java.util.function.DoubleFunction<Vec3> path = s -> SpiritFx.ground(level, V.add(V.add(o, r, 1.5 * Math.max(0, 1 - s / 3.5)), f, s));
+        java.util.function.DoubleFunction<Vec3> path = s -> SpiritFx.ground(level, V.add(V.add(o, r, 1.6 * Math.max(0, 1 - s / 7.0)), f, s));
         if (m != null) {
             m.hold("gallop");
             m.moveTo(path.apply(0.6), startAt, 0.35, RuneMob.IN, false);
             RuneKit.later(startAt, () -> {
-                // 세 토막으로 이어 달림 (옆으로 비켜 있다가 가운데 줄로)
-                m.moveTo(path.apply(3.5), Math.max(1, (int) Math.round(run * 3.0 / len)), 0, RuneMob.LINEAR, false);
+                // 두 토막으로 이어 달림 (1인칭 화면 오른쪽을 스쳐 지나 일곱 칸쯤에서 가운데 줄로)
+                m.moveTo(path.apply(7.0), Math.max(1, (int) Math.round(run * 6.4 / len)), 0, RuneMob.LINEAR, false);
             });
-            RuneKit.later(startAt + Math.max(1, (int) Math.round(run * 3.0 / len)) + 1, () -> m.moveTo(path.apply(len), Math.max(2, run - (int) Math.round(run * 3.0 / len)), 0,
-                    RuneMob.LINEAR, false));
+            if (len > 7.5) RuneKit.later(startAt + Math.max(1, (int) Math.round(run * 6.4 / len)) + 1, () -> m.moveTo(path.apply(len), Math.max(2,
+                    run - (int) Math.round(run * 6.4 / len)), 0, RuneMob.LINEAR, false));
         }
         // 지나간 길: 2칸마다 양옆 얼음 가시 · 얼어붙은 땅 · 눈
         for (double s = 1.5; s < len; s += 1.9) {
@@ -453,7 +455,8 @@ final class SpiritistSkills {
         Vec3 f = Kit.facingOf(sp);
         // 곰은 조준한 곳 너머 비스듬히 서서 이쪽을 봄 — 앞발 (뿌리 앞 1.28칸 × 크기) 이 조준한 곳에 떨어지게
         Vec3 dir = V.turnY(V.scale(f, -1), -20);
-        Vec3 root = V.add(c, dir, -1.28 * scale);
+        // 숙인 머리가 앞발보다 2.3칸쯤 더 나옴 → 바로 앞에 쓰면 그만큼 물러서서 (1인칭 눈앞을 머리가 덮지 않게)
+        Vec3 root = V.add(c, dir, -1.28 * scale - Math.max(0, Math.min(2.6, 4.9 - V.hdist(c, sp.position()))));
         Vec3 g = new Vec3(root.x, c.y, root.z);
         PhantomFx.ring(level, PhantomFx.BEAR, c, R, 8, slamAt - 10);
         for (int i = 0; i < 5; i++) PhantomFx.rift(level, PhantomFx.BEAR, c, V.turnY(f, i * 72 + 20), er, 14, 1.8);
