@@ -1416,7 +1416,7 @@ public final class RpgGearTests {
                     "none: rolled with no subs · +10");
             h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(mmorpg.fabric.gear.WeaponData.fresh(bare.copy())).isEmpty(), "a weapon with no subs is not re-rolled later");
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 무작위
-            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +0
+            for (int i = 0; i < 3; i++) Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +15 · +20 (2027-01-02 강화 제한 없음) → +0
             h.assertTrue(st.subs == mmorpg.fabric.gear.GearAdmin.Subs.RANDOM && st.enh == 0, "buttons cycle back");
             // 갑옷: 처음 → 섬 → 북쪽 섬 → 초월 세트 → 세트 전부
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);

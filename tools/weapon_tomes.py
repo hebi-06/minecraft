@@ -1076,6 +1076,9 @@ def skin_spiritbrawler():
             T.bar(d, s.spot(4.2, y + 0.2, 16.2), s.spot(4.3, y + 0.2, far + 2.6), 2.3, fur, 4, lv=6.2, t=0.9, grow=0.4, name="toe")
             g = FIVE[i if s.sg < 0 else 3 - i]
             T.bar(d, s.spot(3.4, y - 0.1, far + 1.4), s.spot(2.6, y - 0.4, far - 2.4), 1.7, steps(6, *g[1:]), 14, lv=2.2, t=1.0, grow=0.2, name="claw")
+        # 며느리발가락: 윗모서리를 넘어 쥠 (바위의 호박 발톱)
+        T.bar(d, s.spot(0.6, 11.4, 17.8), s.spot(1.2, 13.0, 13.4), 3.0, fur, 3, lv=4.8, t=1.6, grow=0.7, name="toe")
+        T.bar(d, s.spot(1.5, 12.8, 13.6), s.spot(1.7, 11.6, 11.2), 1.6, steps(6, *FIVE[4][1:]), 14, lv=2.2, t=0.9, grow=0.2, name="claw")
     b.spine(ribs=(-7.5, 7.5), pal=b.metal, rib=b.rim)
     gem(d, (4.3, 0, 0), 2.8, K.gem_mat(*FIVE[4]), 1.1)
     b.pages(glow_text("#c86a14", "#ffc860", 321), glow_fig(star, "#c86a14", "#ffc860", "g", {**five, "G": "#ffe49c"}))
