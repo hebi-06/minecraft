@@ -195,7 +195,7 @@ final class SpiritistSkills {
             int qq = q;
             RuneKit.later(grabAt + 1 + q, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                double s = Math.min(dist + 3.5, dist * (qq + 1.0) / fly + 4.5); // 날아가는 앞쪽에 먼저 떨어짐 (1인칭에서 벼락 사이를 지나가게)
+                double s = Math.min(dist + 4.5, dist * (qq + 1.0) / fly + 6.5); // 날아가는 앞쪽에 먼저 떨어짐 (1인칭에서 벼락 사이를 지나가게)
                 double side = (qq / 2) % 2 == 0 ? 1 : -1;
                 Vec3 g = SpiritFx.ground(level, V.add(V.add(start, f, s), r, side * (width * 0.5 + 0.35)));
                 RuneArt.thunder(level, g, 7.5, 0.35, Opt.empty());

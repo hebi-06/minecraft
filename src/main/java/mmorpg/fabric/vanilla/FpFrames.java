@@ -204,7 +204,8 @@ final class FpFrames {
                     for (String id : ids) if (key.startsWith(id + "_") && (job == null || id.length() > job.length())) job = id;
                     in = job != null && mine.contains(job);
                 }
-                if (in) out.add(m);
+                // 2027-01-02 스피릿 브롤러: 스킬 동안 책은 숨고 정령의 주먹 (FpArms.spirit) 이 보이므로 책 · 맨팔 프레임을 만들지 않음 (디자인 33 × 198틱 — 클라이언트 메모리)
+                if (in && !m.startsWith("jb_spiritbrawler_")) out.add(m);
             }
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[vanilla] fp motions {}: {}", type, e.toString());

@@ -156,7 +156,7 @@ final class SpiritForm {
         PhantomFx.Lib L = SpiritFx.lib(el);
         PhantomFx.burst(level, L, V.up(at, 1.1 * k), 1.3 * k, PhantomFx.hide1p(sp));
         PhantomFx.shock(level, L, SpiritFx.ground(level, at), 3.4 * k, 1);
-        PhantomFx.embers(level, L, V.up(at, 0.6 * k), 8, 1.5 * k, 0.32, 16);
+        PhantomFx.embersFor(level, L, V.up(at, 0.6 * k), 8, 1.5 * k, 0.32, 16, PhantomFx.hide1p(sp)); // 내 눈앞의 불티는 화면을 덮음
         SpiritFx.shotSound(level, el, at);
         SkillFx.play(level, "item.trident.riptide_1", at, 1.5, 0.5);
     }
@@ -175,7 +175,7 @@ final class SpiritForm {
         if (f.back <= 0) m.selfView(sp);
         f.m = m;
         f.el = el;
-        Tasks.later(2, old::discard); // 새 몸이 클라이언트에 나타날 때까지 앞의 몸을 둠 (바로 지우면 두세 칸 동안 몸이 없었음 — 영상 53295688069)
+        Tasks.later(1, old::discard); // 새 몸이 클라이언트에 나타날 때까지 앞의 몸을 둠 (바로 지우면 두세 칸 동안 몸이 없었음 — 영상 53295688069)
         burst(sp, el, Math.min(2.0, f.scale / SCALE));
     }
 
