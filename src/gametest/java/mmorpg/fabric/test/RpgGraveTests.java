@@ -181,10 +181,13 @@ public final class RpgGraveTests {
                         Vec3 died1 = p1.position();
                         Status.kill(p1, enc.boss);
                         h.assertTrue(BossGraves.isDown(p1) && enc.wipeAt > Tasks.now() && Bosses.encounterAt(a) == enc, "wipe: three seconds left");
+                        // 동료의 묘비 1.2칸 곁에서 쓰러짐: 묘비끼리 겹치지 않게 한 걸음 옆에
+                        Vec3 own = BossGraves.of(p1.getUUID()).at();
+                        h.assertTrue(BossKit.hdist(own, d3.at()) > 1.25 && BossKit.hdist(own, died1) < 2.2, "graves side by side " + own + " / " + d3.at());
                         h.runAfterDelay(66, () -> {
                             h.assertTrue(Bosses.encounterAt(a) == null, "the fight is over");
                             h.assertTrue(up(p1) && up(p2), "everyone up again " + mode(p1) + " " + mode(p2));
-                            h.assertTrue(BossKit.hdist(p1.position(), died1) < 0.6 && BossKit.hdist(p2.position(), died2) < 0.6,
+                            h.assertTrue(BossKit.hdist(p1.position(), own) < 0.3 && BossKit.hdist(p2.position(), died2) < 0.6,
                                     "where they fell, not at the spawn: " + p1.position() + " / " + died1 + " · " + p2.position() + " / " + died2);
                             h.assertTrue(p1.getHealth() > p1.getMaxHealth() * 0.98 && p2.getHealth() > p2.getMaxHealth() * 0.98, "full health");
                             h.runAfterDelay(20, () -> {

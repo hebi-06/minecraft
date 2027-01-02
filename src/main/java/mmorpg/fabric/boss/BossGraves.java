@@ -306,9 +306,12 @@ public final class BossGraves {
         }
         if (wiped && !solo) for (Down o : in(enc)) if (o != d) banner(online(o), "전멸");
         // 묘비를 비추는 연출 → 관전
-        Vec3 look = at.add(0, 1.05, 0);
-        Vec3 e0 = clip(d.level, look, at.add(back.scale(3.2)).add(0, 1.9, 0), sp);
-        Vec3 e1 = clip(d.level, look, at.add(back.scale(7.6)).add(0, 4.4, 0), sp);
+        // (묘비는 화면 아래쪽에 — 가운데의 큰 글자가 얼굴 · 이름을 가리지 않게)
+        Vec3 body = at.add(0, 1.05, 0);
+        Vec3 l0 = at.add(0, 2.75, 0);
+        Vec3 look = at.add(0, 3.45, 0);
+        Vec3 e0 = clip(d.level, body, at.add(back.scale(4.6)).add(0, 2.2, 0), sp);
+        Vec3 e1 = clip(d.level, body, at.add(back.scale(8.5)).add(0, 4.2, 0), sp);
         int len = wiped ? (int) (enc.wipeAt - now) + 6 : SCENE;
         Component big = Component.literal(wiped && !solo ? "전멸" : "쓰러졌다").withStyle(Style.EMPTY.withBold(true).withColor(0xE2453C));
         Component small = Component.literal(wiped || n <= 0 ? " " : "남은 부활 " + n).withStyle(Style.EMPTY.withColor(0xD6DEE8));
@@ -325,7 +328,7 @@ public final class BossGraves {
                 return small;
             }
         });
-        d.scene = Cutscene.playWithoutSelf(d.level, List.of(sp), List.of(new Cutscene.Shot(e0, e1, look, look.add(0, 0.5, 0), len)), List.of(card), () -> fly(d));
+        d.scene = Cutscene.playWithoutSelf(d.level, List.of(sp), List.of(new Cutscene.Shot(e0, e1, l0, look, len)), List.of(card), () -> fly(d));
     }
 
     /** 접속이 끊긴 채 쓰러지지 않은 참가자가 있는지 (돌아오면 살릴 수 있음 — 바로 전멸로 치지 않고 빈 필드 규칙 10초) */
@@ -773,9 +776,13 @@ public final class BossGraves {
                 ServerPlayer p = enc.dim.getServer().getPlayerList().getPlayer(e.getKey());
                 if (p == null || p.level() != enc.dim) continue;
                 double a = now * 0.5;
-                for (int i = 0; i < 2; i++) {
-                    enc.dim.sendParticles(ParticleTypes.END_ROD, p.getX() + Math.cos(a + i * Math.PI) * 0.75, p.getY() + 0.3 + (now % 30) / 20.0,
-                            p.getZ() + Math.sin(a + i * Math.PI) * 0.75, 1, 0, 0.02, 0, 0.005);
+                for (ServerPlayer v : enc.dim.players()) {
+                    boolean me = v == p; // 1인칭 눈앞을 가리지 않게 발밑에만
+                    double r = me ? 1.15 : 0.75;
+                    for (int i = 0; i < 2; i++) {
+                        enc.dim.sendParticles(v, ParticleTypes.END_ROD, false, false, p.getX() + Math.cos(a + i * Math.PI) * r, p.getY() + (me ? 0.1 : 0.3 + (now % 30) / 20.0),
+                                p.getZ() + Math.sin(a + i * Math.PI) * r, 1, 0, 0.02, 0, 0.005);
+                    }
                 }
                 break;
             }

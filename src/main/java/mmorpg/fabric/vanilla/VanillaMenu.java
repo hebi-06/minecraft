@@ -177,6 +177,23 @@ public final class VanillaMenu {
         return g != null && g.isOpen() ? g : null;
     }
 
+    /**
+     * 2027-01-02 열린 메뉴 · 보스 도전 창을 닫음 (연출이 시작될 때 Cutscene.play — 12-28 의 그림 도전 창은 Forms 가 모르는 창이라 동료가 먼저 도전을 누르면 입장 연출과
+     * 싸움을 가린 채 남아 있었음). 기다리던 도전은 부르지 않음
+     */
+    public static void close(ServerPlayer sp) {
+        MenuGui g = current(sp);
+        if (g == null) return;
+        g.bossAsk = null;
+        g.close();
+    }
+
+    /** 2027-01-02 보스 도전 창만 닫음 (동료가 도전을 누름 — BossFields.start) */
+    public static void closeBoss(ServerPlayer sp) {
+        MenuGui g = current(sp);
+        if (g != null && g.page == Page.BOSS) close(sp);
+    }
+
     /** 칸 번호 (줄 r 0 ~ 9 — 6 ~ 8 가방 자리, 9 핫바 자리 · 칸 c) */
     static int idx(int r, int c) {
         return r * 9 + c;

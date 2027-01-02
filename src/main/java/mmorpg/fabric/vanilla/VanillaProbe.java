@@ -2710,6 +2710,10 @@ final class VanillaProbe {
             mountKeysFilm(p, step);
             return;
         }
+        if (which.equals("graves")) { // 묘비 늘어놓기 (무기 열두 종)
+            gravesFilm(p, step);
+            return;
+        }
         if (which.startsWith("grave")) { // grave (허수아비 킹) · grave_<보스 키>
             graveFilm(p, step, which.length() > 6 ? which.substring(6) : "scarecrow_king", which);
             return;
@@ -3628,6 +3632,57 @@ final class VanillaProbe {
         });
     }
 
+    /** 2027-01-02 묘비 늘어놓기 (scene:graves): 여섯 개씩 두 줄 — 무기 열두 종이 꽂힌 모습 · 하나는 살리는 중 → 일어남 */
+    private static void gravesFilm(ServerPlayer p, int step) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        p.closeContainer();
+        clearStrays(server);
+        p.getAbilities().mayfly = true;
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        int y = Math.max(p.getBlockY(), level.getMinY() + 10) + 12;
+        BlockPos o = new BlockPos(7000 + step * 300, y, 9000);
+        run(server, String.format(java.util.Locale.ROOT, "tp %s %.1f %.1f %.1f 180 13", NAME, o.getX() + 0.5, y + 2.6, o.getZ() + 11.5));
+        String[] kinds = {"sword", "greatsword", "dagger", "axe", "lance", "hammer", "bow", "wand", "staff", "scythe", "shield", "scepter"};
+        ItemStack head = new ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+        head.set(net.minecraft.core.component.DataComponents.PROFILE, net.minecraft.world.item.component.ResolvableProfile.createResolved(p.getGameProfile()));
+        Tasks.later(40, () -> {
+            stoneField(level, o, 14);
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_graves 170");
+        });
+        for (int row = 0; row < 2; row++) {
+            int r = row;
+            Tasks.later(44 + row * 90, () -> {
+                mmorpg.fabric.boss.GraveStone[] g = new mmorpg.fabric.boss.GraveStone[6];
+                for (int i = 0; i < 6; i++) {
+                    String kind = kinds[r * 6 + i];
+                    net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(kind + "_l40_transcend"));
+                    ItemStack w = item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : VanillaCosmetics.effectStack(Mmorpg.rpg(kind + "_l40_transcend"), p);
+                    check("graves: weapon " + kind, w != null && !w.isEmpty());
+                    g[i] = mmorpg.fabric.boss.GraveStone.raise(level, new Vec3(o.getX() + 0.5 - 8.75 + i * 3.5, y, o.getZ() + 1.5), new Vec3(0, 0, 1), head,
+                            w == null ? ItemStack.EMPTY : w, kind, 1.3, i != 2);
+                }
+                for (int t = 30; t <= 62; t++) {
+                    double k = (t - 30) / 32.0;
+                    Tasks.later(t, () -> g[2].progress(k, (int) Math.ceil((1 - k) * 10), p.position()));
+                }
+                Tasks.later(64, () -> g[2].crumble(true));
+                Tasks.later(74, () -> {
+                    for (mmorpg.fabric.boss.GraveStone s : g) s.crumble(false);
+                });
+            });
+        }
+        Tasks.later(250, () -> {
+            run(server, "tick rate 20");
+            film(p, step + 1);
+        });
+    }
+
     private static void graveWait(ServerPlayer p, int step, String key, String which, mmorpg.fabric.boss.Arena.Altar al, int waited) {
         if (p.isRemoved()) return;
         if ((mmorpg.fabric.boss.ArenaBuild.isBuilding(al) || !al.built) && waited < 2400) {
@@ -3651,16 +3706,20 @@ final class VanillaProbe {
             b.getInventory().setSelectedSlot(slot);
             mmorpg.fabric.job.JobSystem.setJob(b, "swordsman");
             mmorpg.fabric.boss.BossKit.place(b, level, new Vec3(c.x - 4.5, al.y, c.z + 9.5), 180F);
+            p.getInventory().setItem(VanillaCosmetics.equippedIndex(p), new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                    Mmorpg.rpg("sword_l40_transcend"))));
             mmorpg.fabric.party.Parties.testParty(p, b);
         });
         String name = "vanilla_scene_" + which;
         int frames = 860;
-        int f0 = 30;
+        int f0 = 150; // 입장 연출이 끝난 뒤
         mmorpg.fabric.boss.Bosses.Enc[] enc = {null};
         Tasks.later(20, () -> {
             mmorpg.fabric.boss.BossGraves.falls = mmorpg.fabric.boss.BossGraves.revives = mmorpg.fabric.boss.BossGraves.wipes = 0;
-            enc[0] = mmorpg.fabric.boss.BossFields.start(p, al);
+            boolean asked = VanillaMenu.current(p) != null && VanillaMenu.current(p).page == VanillaMenu.Page.BOSS;
+            enc[0] = mmorpg.fabric.boss.BossFields.start(b, al); // 동료가 먼저 도전을 누름
             check("grave: fight with a party of two", enc[0] != null);
+            check("grave: my challenge window was open and closes with the teammate's start", asked && VanillaMenu.current(p) == null);
         });
         // 결계가 닫힌 뒤 (보스는 가만히 — 묘비를 보는 영상) 찍기 시작
         int s0 = 20 + (int) mmorpg.fabric.boss.Arena.BOSS.num("summonDelay") + f0;
@@ -3736,8 +3795,11 @@ final class VanillaProbe {
             var d = mmorpg.fabric.boss.BossGraves.of(b.getUUID());
             check("grave: no revives left, dark grave", d != null && d.closed());
         });
-        at.accept(780, () -> {
+        at.accept(768, () -> {
             say(p, "now cam off");
+            if (g[1] != null) run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f 180 8", NAME, g[1].x - 5, g[1].y, g[1].z + 1));
+        });
+        at.accept(780, () -> {
             g[2] = p.position();
             mmorpg.fabric.skill.Status.kill(p, enc[0].boss);
             check("grave: wipe", enc[0].wipeAt > 0 && mmorpg.fabric.boss.BossGraves.wipes == 1);

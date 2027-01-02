@@ -143,7 +143,7 @@ public final class GraveStone extends ElementHolder {
     }
 
     /** 묘비를 세움 (땅에서 솟음) */
-    static GraveStone raise(ServerLevel level, Vec3 at, Vec3 face, ItemStack head, ItemStack weapon, String who, double radius, boolean closed) {
+    public static GraveStone raise(ServerLevel level, Vec3 at, Vec3 face, ItemStack head, ItemStack weapon, String who, double radius, boolean closed) {
         GraveStone g = new GraveStone(level, at, face, head, weapon, who, radius, closed);
         ChunkAttachment.ofTicking(g, level, at);
         return g;
@@ -280,7 +280,7 @@ public final class GraveStone extends ElementHolder {
     /**
      * 살린 몫 (0 ~ 1) · 남은 초 (0 = 숫자 없음) · 살리는 사람의 가슴 자리 (없으면 null — 줄어드는 중): 룬석 · 고리 · 빛기둥 · 숫자
      */
-    void progress(double k, int seconds, Vec3 helper) {
+    public void progress(double k, int seconds, Vec3 helper) {
         if (closed || goneAt >= 0) return;
         int want = (int) Math.floor(k * N + 1e-6);
         while (lit < want) {
@@ -351,7 +351,7 @@ public final class GraveStone extends ElementHolder {
     }
 
     /** 사라짐: light = 부활 · 승리 (빛기둥이 크게 번쩍이며 비석이 부서짐), 아니면 땅속으로 가라앉음 */
-    void crumble(boolean light) {
+    public void crumble(boolean light) {
         if (goneAt >= 0) return;
         goneAt = age;
         bright = light;

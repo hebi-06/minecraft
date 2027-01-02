@@ -162,6 +162,7 @@ public final class BossFields {
         Bosses.Enc enc = Bosses.summon(a, by);
         if (enc == null) return null;
         enc.locked = new LinkedHashSet<>();
+        for (ServerPlayer p : in) mmorpg.fabric.vanilla.VanillaMenu.closeBoss(p); // 2027-01-02 같이 온 동료의 도전 창
         double sec = Arena.BOSS.num("summonDelay") / 20.0;
         for (ServerPlayer p : BossKit.audience(enc)) {
             BossKit.notify(p, "§c결계가 §f" + Math.round(sec) + "초 §c뒤 닫힙니다 §8· §7그때 원 안에 있는 사람만 싸웁니다", 60);
