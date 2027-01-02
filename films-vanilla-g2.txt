@@ -1,0 +1,3 @@
+film vanilla_job_spiritist_storm: 121 frames, 120 ticks, gaps [1]
+film vanilla_jobfp_spiritist_storm: 121 frames, 120 ticks, gaps [1]
+films: 2 made

@@ -1,0 +1,3 @@
+film vanilla_job_elementalist_ult: 147 frames, 146 ticks, gaps [1]
+film vanilla_jobfp_elementalist_ult: 147 frames, 146 ticks, gaps [1]
+films: 2 made

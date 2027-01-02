@@ -1,0 +1,38 @@
+mod jar: build/libs/mmorpg-0.51.10.jar  minecraft 26.3  loader 0.19.5  fabric-api 0.162.0+26.3
+    23813  1980-02-01 00:00   mmorpg/core/Rules.class
+     1858  1980-01-01 00:00   fabric.mod.json
+      844  1980-02-01 00:00   mmorpg.mixins.json
+   137647  1980-02-01 00:00   mmorpg/rules.json
+      804  1980-02-01 00:00   mmorpg.client.mixins.json
+fabric installer 2.0.1
+----- [prod] fabric-api 0.162.0+26.3: log tail
+[16:09:11] [IO-Worker-4/INFO]: [vanilla] fp frames sample shield_hero_lv0 bash 4: {"type":"minecraft:model","model":"@M","transformation":[1,0,0,-0.37553,0,1,0,0.16913,0,0,1,0.29341,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[-0.3755,0.1691,0.2934],"left_rotation":[0,0,0,1],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[16:09:11] [IO-Worker-4/INFO]: [vanilla] fp frames: definitions 399 · frames 901680 → leaves 608453 · 164 MB of JSON · 3623 ms · motions per type {axe=90, bow=88, dagger=95, greatsword=96, hammer=100, lance=91, scepter=89, scythe=95, shield=82, sword=116, tome=89, wand=93}
+[16:09:13] [IO-Worker-4/INFO]: [vanilla] fp arms: definitions 1168 · arm frames 73340 · 217 MB of JSON · motions 196 · 1417 ms · rest right arm {"translation":[1.1479,0.3762,-0.1825],"left_rotation":[0.6711,0.117,0.5656,0.4647],"scale":[1,1,1],"right_rotation":[0,0,0,1]} · dagger hold motions 95 frames 7200 rest {"translation":[1.3429,0.3058,0.0086],"left_rotation":[-0.3927,0.8162,-0.0358,0.4222],"scale":[1,1.4465,1],"right_rotation":[0,0,1,0]}
+[16:09:13] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 5995ms or 119 ticks behind
+[16:09:14] [IO-Worker-4/INFO]: [vfx] shapes 13
+[16:09:14] [IO-Worker-4/INFO]: [vanilla] self rig (first-person hidden): 558 definitions, 665 models, 588 textures in 1793 ms
+[16:09:14] [IO-Worker-4/INFO]: [vanilla] rig default skins in atlas: 18
+[16:09:15] [Server thread/INFO]: System chat: Stopping the server
+[16:09:15] [Server thread/INFO]: Stopping server
+[16:09:15] [Server thread/INFO]: Saving players
+[16:09:15] [Server thread/INFO]: Saving worlds
+[16:09:15] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[16:09:15] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[16:09:15] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[16:09:18] [IO-Worker-4/ERROR]: Failed to generate the resource pack!
+java.lang.InterruptedException
+	at java.base/java.util.concurrent.CompletableFuture.reportGet(CompletableFuture.java:430)
+	at java.base/java.util.concurrent.CompletableFuture.get(CompletableFuture.java:2094)
+	at knot//eu.pb4.polymer.resourcepack.api.ResourcePackCreator.build(ResourcePackCreator.java:175)
+	at knot//eu.pb4.polymer.resourcepack.api.ResourcePackCreator.build(ResourcePackCreator.java:135)
+	at knot//eu.pb4.polymer.resourcepack.impl.PolymerResourcePackMod.lambda$generateAndCall$0(PolymerResourcePackMod.java:202)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[16:09:18] [IO-Worker-4/INFO]: System chat: [Polymer] Found critical issues while creating resource pack! See logs above for more detail!
+----- [prod] fabric-api 0.162.0+26.3: errors
+131:[16:09:04] [Worker-Main-1/ERROR]: No key layers in MapLike[{}]
+175:[16:09:18] [IO-Worker-4/ERROR]: Failed to generate the resource pack!
+176:java.lang.InterruptedException
+[prod] fabric-api 0.162.0+26.3: OK
